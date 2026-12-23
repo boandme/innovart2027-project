@@ -1,0 +1,442 @@
+"use client";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import Link from "next/link";
+import type { Score } from "@/lib/compose";
+import type { Syllable, WordInfo } from "@/lib/syllables";
+import { STEPS, stepById, type StepId } from "@/lib/steps";
+import { load, save, uid, decodePlan, type State, type Phrase } from "@/lib/store";
+import { audio, getMic, playGuide, record, speak, tick, type Recorder } from "@/lib/audio";
+import { scoreAttempt, type Attempt } from "@/lib/score";
+import { ribbonPoints, mapTaps, type RibbonPoint } from "@/lib/ribbon";
+import { synthAttempt } from "@/lib/synth";
+import { track, voicedMask, median } from "@/lib/pitch";
+import { noteName, VOICE_PRESETS } from "@/lib/notes";
+import { Ribbon } from "@/components/Ribbon";
+import { Meter } from "@/components/Meter";
+
+type Composed = { syllables: Syllable[]; words: WordInfo[]; score: Score };
+type Phase = "idle" | "listen" | "wait" | "record" | "analyzing" | "result" | "calibrate";
+type Result = { attempt: Attempt; points: RibbonPoint[]; taps: number[]; example: boolean; step: StepId };
+
+const TEMPOS = [{ label: "Slow", sps: 0.7 }, { label: "Steady", sps: 1 }, { label: "Quicker", sps: 1.4 }];
+
+export default function Studio() {
+  const params = useSearchParams();
+  const [st, setSt] = useState<State | null>(null);
+  const [planNote, setPlanNote] = useState<string | null>(null);
+  const [phraseId, setPhraseId] = useState<string>("");
+  const [composed, setComposed] = useState<Composed | null>(null);
+  const [composeErr, setComposeErr] = useState<string | null>(null);
+  const [phase, setPhase] = useState<Phase>("idle");
+  const [active, setActive] = useState(-1);
+  const [playhead, setPlayhead] = useState<number | null>(null);
+  const [countdown, setCountdown] = useState(0);
+  const [tapFlash, setTapFlash] = useState(0);
+  const [tapCount, setTapCount] = useState(0);
+  const [level, setLevel] = useState(0);
+  const [result, setResult] = useState<Result | null>(null);
+  const [micErr, setMicErr] = useState<string | null>(null);
+  const [newText, setNewText] = useState("");
+  const [calib, setCalib] = useState<string | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const recRef = useRef<Recorder | null>(null);
+  const tapsRef = useRef<number[]>([]);
+  const rafRef = useRef<number>(0);
+  const timers = useRef<number[]>([]);
+  const runRef = useRef(0);
+
+  // load state (and a therapist's plan from the URL)
+  useEffect(() => {
+    let s = load();
+    const plan = params.get("plan");
+    if (plan) {
+      const p = decodePlan(plan);
+      if (p) {
+        s = { ...s, name: p.name ?? s.name, phrases: p.phrases, settings: { ...s.settings, ...p.settings } };
+        save(s);
+        setPlanNote(`Loaded ${p.phrases.length} phrase${p.phrases.length === 1 ? "" : "s"}${p.name ? ` for ${p.name}` : ""} from your therapist's link.`);
+      } else setPlanNote("That practice link could not be read. Your saved phrases are shown instead.");
+    }
+    setSt(s);
+    setPhraseId(params.get("phrase") ?? s.phrases[0]?.id ?? "");
+  }, [params]);
+
+  const update = useCallback((f: (s: State) => State) => setSt((prev) => { if (!prev) return prev; const n = f(prev); save(n); return n; }), []);
+  const phrase: Phrase | undefined = st?.phrases.find((p) => p.id === phraseId) ?? st?.phrases[0];
+  const settings = st?.settings;
+  const step = stepById(settings?.step ?? "unison");
+
+  // compose on the server whenever the phrase, tempo or stress override changes
+  useEffect(() => {
+    if (!phrase || !settings) return;
+    let alive = true;
+    setComposeErr(null);
+    fetch("/api/compose", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: phrase.text, sps: settings.sps, high: phrase.high }) })
+      .then(async (r) => { const j = await r.json(); if (!alive) return; if (!r.ok) { setComposeErr(j.error ?? "Could not compose that phrase."); setComposed(null); } else setComposed(j); })
+      .catch(() => alive && setComposeErr("Could not reach the composer. Check your connection and try again."));
+    return () => { alive = false; };
+  }, [phrase?.text, phrase?.high?.join(","), settings?.sps]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const clearTimers = () => { timers.current.forEach((t) => clearTimeout(t)); timers.current = []; cancelAnimationFrame(rafRef.current); };
+  const later = (fn: () => void, ms: number) => { timers.current.push(window.setTimeout(fn, ms)); };
+  useEffect(() => () => { clearTimers(); recRef.current?.close(); streamRef.current?.getTracks().forEach((t) => t.stop()); }, []);
+
+  const follow = (t0: number, score: Score, extra = 0) => {
+    const c = audio();
+    const loop = () => {
+      const t = c.currentTime - t0;
+      setPlayhead(t >= -0.2 && t <= score.total + 0.2 ? Math.max(0, t) : null);
+      setActive(score.notes.findIndex((n) => t >= n.start && t < n.start + n.dur));
+      if (recRef.current) setLevel(recRef.current.level());
+      if (t < score.total + extra) rafRef.current = requestAnimationFrame(loop);
+      else { setActive(-1); setPlayhead(null); }
+    };
+    rafRef.current = requestAnimationFrame(loop);
+  };
+
+  const finish = useCallback((example = false, data?: { samples: Float32Array; sr: number; taps: number[] }) => {
+    if (!composed || !st) return;
+    clearTimers();
+    const rec = recRef.current;
+    recRef.current = null;
+    const run = runRef.current;
+    const got = data ?? (rec ? { ...rec.stop(), taps: tapsRef.current.slice() } : null);
+    if (!got) { setPhase("idle"); return; }
+    setPhase("analyzing"); setActive(-1); setPlayhead(null);
+    window.setTimeout(() => {
+      if (run !== runRef.current) return;
+      const attempt = scoreAttempt(got.samples, got.sr, composed.score, st.settings.base, got.taps, { pitchFeedback: st.settings.pitchFeedback });
+      const points = ribbonPoints(attempt, composed.score);
+      const taps = mapTaps(attempt, composed.score);
+      setResult({ attempt, points, taps, example, step: st.settings.step });
+      setPhase("result");
+      if (!example && attempt.span) {
+        update((s) => ({
+          ...s,
+          attempts: [...s.attempts, {
+            id: uid(), phraseId: phrase!.id, text: phrase!.text, at: new Date().toISOString(), step: s.settings.step,
+            melody: attempt.melody, beat: attempt.beat, together: attempt.together, stepSemis: attempt.step === null ? null : +attempt.step.toFixed(2),
+            ribbon: points.filter((_, i) => i % 2 === 0), total: composed.score.total,
+          }],
+        }));
+      }
+    }, 30);
+  }, [composed, st, phrase, update]);
+
+  const beginRecording = (score: Score, withGuideAt?: number) => {
+    const rec = record(streamRef.current!);
+    recRef.current = rec; tapsRef.current = []; setTapCount(0);
+    setPhase("record");
+    if (withGuideAt !== undefined) {
+      follow(withGuideAt, score, 1.0);
+      later(() => finish(), (withGuideAt - audio().currentTime + score.total + 1.2) * 1000);
+    } else {
+      // your turn: stop after a long silence once the voice has started, or at the time limit
+      const limit = score.total * 2.2 + 2.5;
+      let heard = false, quietSince = 0;
+      const c = audio();
+      const startT = c.currentTime;
+      const watch = () => {
+        if (!recRef.current) return;
+        const lv = recRef.current.level();
+        setLevel(lv);
+        const t = c.currentTime - startT;
+        if (lv > 0.02) { heard = true; quietSince = t; }
+        if ((heard && t - quietSince > 1.6 && t > 1) || t > limit) { finish(); return; }
+        rafRef.current = requestAnimationFrame(watch);
+      };
+      rafRef.current = requestAnimationFrame(watch);
+    }
+  };
+
+  const start = async () => {
+    if (!composed || !st) return;
+    setMicErr(null); setResult(null);
+    runRef.current++;
+    try {
+      if (!streamRef.current) streamRef.current = await getMic();
+    } catch {
+      setMicErr("The microphone is blocked or missing. Allow microphone access in your browser, or try the example attempt below.");
+      return;
+    }
+    audio();
+    const score = composed.score, base = st.settings.base, vol = st.settings.guideVolume;
+    if (step.together) {
+      const t0 = playGuide(score, base, { mode: step.guide === "hum" ? "hum" : "sing", volume: vol, fadeAt: step.fade ? 0.45 : undefined, ticks: true, startIn: 0.9 });
+      beginRecording(score, t0);
+    } else if (step.guide === "sing") {
+      setPhase("listen");
+      const t0 = playGuide(score, base, { mode: "sing", volume: vol, ticks: true, startIn: 0.3 });
+      follow(t0, score);
+      const after = (t0 - audio().currentTime + score.total) * 1000 + 200;
+      later(() => {
+        setPhase("wait");
+        let left = Math.ceil(step.wait);
+        setCountdown(left);
+        const tickDown = () => {
+          left -= 1; setCountdown(left);
+          if (left <= 0) { tick(undefined, 0.2); beginRecording(score); } else later(tickDown, 1000);
+        };
+        if (step.wait >= 1) later(tickDown, 1000); else later(() => { tick(undefined, 0.2); beginRecording(score); }, step.wait * 1000);
+      }, after);
+    } else {
+      setPhase("listen");
+      await speak(phrase?.question || "What would you like to say?");
+      later(() => { tick(undefined, 0.2); beginRecording(score); }, 300);
+    }
+  };
+
+  const stopNow = () => { if (phase === "record") finish(); else { clearTimers(); runRef.current++; recRef.current?.close(); recRef.current = null; setPhase("idle"); setActive(-1); setPlayhead(null); } };
+
+  const exampleAttempt = () => {
+    if (!composed || !st) return;
+    clearTimers(); runRef.current++;
+    const a = synthAttempt(composed.score, { base: st.settings.base * 0.97, stretch: 1.15, stepSemis: 2.6, seed: composed.score.notes.length * 13 + 5, noise: 0.004 });
+    finish(true, a);
+  };
+
+  const onTap = useCallback(() => {
+    if (phase !== "record" || !recRef.current) return;
+    tapsRef.current.push(audio().currentTime - recRef.current.t0);
+    setTapCount(tapsRef.current.length);
+    setTapFlash((x) => x + 1);
+  }, [phase]);
+
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => {
+      if (e.code !== "Space" || e.repeat) return;
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (phase === "record") { e.preventDefault(); onTap(); }
+    };
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [phase, onTap]);
+
+  const calibrate = async () => {
+    setCalib(null); setMicErr(null);
+    try { if (!streamRef.current) streamRef.current = await getMic(); } catch { setMicErr("The microphone is blocked or missing, so I can't find your note. Pick a voice range instead."); return; }
+    setPhase("calibrate");
+    const rec = record(streamRef.current);
+    later(() => {
+      const { samples, sr } = rec.stop();
+      const fr = track(samples, sr); const v = voicedMask(fr);
+      const f0s = fr.filter((_, i) => v[i]).map((f) => f.f0 as number);
+      setPhase("idle");
+      if (f0s.length < 40) { setCalib("I couldn't hear a steady hum. Try again a little louder, or pick a voice range."); return; }
+      const base = Math.round(Math.min(330, Math.max(80, median(f0s))));
+      update((s) => ({ ...s, settings: { ...s.settings, base } }));
+      setCalib(`Your comfortable note is about ${noteName(base)} (${base} Hz). The low note is set there; the high note is a minor third above.`);
+    }, 3200);
+  };
+
+  const toggleHigh = (i: number) => {
+    if (!composed || !phrase) return;
+    const highs = composed.syllables.map((s, k) => (k === i ? !s.high : s.high)).map((h, k) => (h ? k : -1)).filter((k) => k >= 0);
+    update((s) => ({ ...s, phrases: s.phrases.map((p) => (p.id === phrase.id ? { ...p, high: highs.length ? highs : undefined } : p)) }));
+    setResult(null);
+  };
+
+  const addPhrase = (e: React.FormEvent) => {
+    e.preventDefault();
+    const t = newText.trim();
+    if (!t) return;
+    const id = uid();
+    update((s) => ({ ...s, phrases: [...s.phrases, { id, text: t.slice(0, 120) }] }));
+    setPhraseId(id); setNewText(""); setResult(null);
+  };
+
+  const stepIdx = STEPS.findIndex((s) => s.id === step.id);
+  const guessed = composed?.words.filter((w) => w.source === "spelling") ?? [];
+  const busy = phase !== "idle" && phase !== "result";
+  const recentForPhrase = useMemo(() => st?.attempts.filter((a) => a.phraseId === phrase?.id).slice(-5).reverse() ?? [], [st, phrase]);
+
+  if (!st || !settings) return <div className="mx-auto max-w-6xl px-4 py-16 text-muted">Loading your studio…</div>;
+
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-6 sm:py-8">
+      {planNote && <p className="mb-4 rounded-xl bg-brand-soft px-4 py-3 text-sm text-brand-dark" role="status">{planNote}</p>}
+      <div className="grid gap-6 lg:grid-cols-[300px_1fr]">
+        {/* phrases + settings */}
+        <aside className="order-2 space-y-5 lg:order-1" aria-label="Phrases and settings">
+          <section className="card p-4">
+            <h2 className="text-lg font-semibold">{st.name ? `${st.name}'s phrases` : "Phrases"}</h2>
+            <ul className="mt-3 space-y-1" role="listbox" aria-label="Choose a phrase">
+              {st.phrases.map((p) => (
+                <li key={p.id} className="flex items-center gap-1">
+                  <button role="option" aria-selected={p.id === phrase?.id} disabled={busy}
+                    onClick={() => { setPhraseId(p.id); setResult(null); }}
+                    className={`flex-1 rounded-lg px-3 py-2 text-left text-[15px] ${p.id === phrase?.id ? "bg-brand text-white" : "hover:bg-brand-soft"}`}>
+                    {p.text}
+                  </button>
+                  {st.phrases.length > 1 && (
+                    <button aria-label={`Remove ${p.text}`} disabled={busy} className="rounded-md px-2 py-1 text-muted hover:bg-high-soft hover:text-high"
+                      onClick={() => update((s) => ({ ...s, phrases: s.phrases.filter((x) => x.id !== p.id) }))}>×</button>
+                  )}
+                </li>
+              ))}
+            </ul>
+            <form onSubmit={addPhrase} className="mt-3 flex gap-2">
+              <label htmlFor="newp" className="sr-only">New phrase</label>
+              <input id="newp" value={newText} onChange={(e) => setNewText(e.target.value)} maxLength={120} placeholder="Add a phrase, e.g. Hi Jamal"
+                className="min-w-0 flex-1 rounded-lg border border-line bg-white px-3 py-2 text-[15px]" />
+              <button className="btn btn-ghost px-3" type="submit">Add</button>
+            </form>
+          </section>
+
+          <section className="card space-y-4 p-4">
+            <h2 className="text-lg font-semibold">Voice and pace</h2>
+            <div>
+              <label htmlFor="voice" className="text-sm font-semibold">Low note</label>
+              <div className="mt-1 flex gap-2">
+                <select id="voice" disabled={busy} value={VOICE_PRESETS.some((v) => v.base === settings.base) ? settings.base : "custom"}
+                  onChange={(e) => e.target.value !== "custom" && update((s) => ({ ...s, settings: { ...s.settings, base: Number(e.target.value) } }))}
+                  className="min-w-0 flex-1 rounded-lg border border-line bg-white px-2 py-2 text-[15px]">
+                  {VOICE_PRESETS.map((v) => <option key={v.base} value={v.base}>{v.label} ({noteName(v.base)})</option>)}
+                  {!VOICE_PRESETS.some((v) => v.base === settings.base) && <option value="custom">My note ({noteName(settings.base)})</option>}
+                </select>
+                <button className="btn btn-ghost px-3 text-sm" disabled={busy} onClick={calibrate}>{phase === "calibrate" ? "Hum now…" : "Find my note"}</button>
+              </div>
+              {phase === "calibrate" && <p className="mt-2 text-sm text-brand-dark" role="status">Hum one comfortable note for 3 seconds.</p>}
+              {calib && <p className="mt-2 text-sm text-muted" role="status">{calib}</p>}
+            </div>
+            <fieldset>
+              <legend className="text-sm font-semibold">Pace</legend>
+              <div className="mt-1 grid grid-cols-3 gap-1">
+                {TEMPOS.map((t) => (
+                  <button key={t.sps} disabled={busy} aria-pressed={settings.sps === t.sps}
+                    onClick={() => { update((s) => ({ ...s, settings: { ...s.settings, sps: t.sps } })); setResult(null); }}
+                    className={`rounded-lg border px-2 py-1.5 text-sm ${settings.sps === t.sps ? "border-brand bg-brand-soft font-semibold text-brand-dark" : "border-line bg-white"}`}>{t.label}</button>
+                ))}
+              </div>
+            </fieldset>
+            <div>
+              <label htmlFor="vol" className="text-sm font-semibold">Guide volume</label>
+              <input id="vol" type="range" min={0.1} max={1} step={0.05} value={settings.guideVolume} disabled={busy}
+                onChange={(e) => update((s) => ({ ...s, settings: { ...s.settings, guideVolume: Number(e.target.value) } }))} className="mt-1 w-full accent-[#0f766e]" />
+            </div>
+            <label className="flex items-start gap-2 text-sm">
+              <input type="checkbox" checked={settings.pitchFeedback} disabled={busy} className="mt-1 accent-[#0f766e]"
+                onChange={(e) => update((s) => ({ ...s, settings: { ...s.settings, pitchFeedback: e.target.checked } }))} />
+              <span><strong>Melody feedback</strong><br /><span className="text-muted">Turn off for rhythm-only practice if your therapist prefers it.</span></span>
+            </label>
+          </section>
+        </aside>
+
+        {/* stage */}
+        <section className="order-1 space-y-5 lg:order-2" aria-label="Practice">
+          <div className="card p-4 sm:p-6">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p className="text-sm font-semibold uppercase tracking-wide text-brand">Step {step.n} of 6 · {step.name}</p>
+                <h1 className="mt-1 text-3xl font-semibold sm:text-4xl">{phrase?.text ?? "Add a phrase"}</h1>
+                <p className="mt-1 text-muted">{step.short}</p>
+              </div>
+              <div className="flex gap-1" role="group" aria-label="Support step">
+                {STEPS.map((s) => (
+                  <button key={s.id} disabled={busy} title={s.name} aria-label={`Step ${s.n}: ${s.name}`} aria-pressed={s.id === step.id}
+                    onClick={() => { update((x) => ({ ...x, settings: { ...x.settings, step: s.id } })); setResult(null); }}
+                    className={`h-9 w-9 rounded-full border text-sm font-semibold ${s.id === step.id ? "border-brand bg-brand text-white" : s.n < step.n ? "border-brand bg-brand-soft text-brand-dark" : "border-line bg-white text-muted"}`}>{s.n}</button>
+                ))}
+              </div>
+            </div>
+
+            <div className="mt-5 rounded-2xl bg-paper p-2 sm:p-4">
+              {composed ? (
+                <Ribbon notes={composed.score.notes} total={composed.score.total} interval={composed.score.interval} active={active} playhead={playhead}
+                  points={phase === "result" ? result?.points : undefined} taps={phase === "result" ? result?.taps : undefined}
+                  statuses={phase === "result" && result ? composed.score.notes.map((_, k) => {
+                    const tr = result.attempt.transitions.find((t) => t.to === k);
+                    if (k === 0) return result.attempt.syllables[0]?.heard ? true : null;
+                    return tr ? tr.ok : null;
+                  }) : undefined} />
+              ) : (
+                <div className="flex h-40 items-center justify-center text-muted">{composeErr ?? "Composing the melody…"}</div>
+              )}
+            </div>
+
+            {composed && (
+              <div className="mt-3">
+                <p className="text-sm text-muted">Syllables on the <span className="chip bg-high-soft text-high">high note</span> and <span className="chip bg-low-soft text-low">low note</span>. Tap one to change it.</p>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {composed.syllables.map((s, i) => (
+                    <button key={i} disabled={busy} onClick={() => toggleHigh(i)} aria-label={`${s.text}: ${s.high ? "high" : "low"} note. Switch to ${s.high ? "low" : "high"}.`}
+                      className={`chip border text-sm ${s.high ? "border-high/40 bg-high-soft text-high" : "border-low/30 bg-low-soft text-low"}`}>{s.text}</button>
+                  ))}
+                  {phrase?.high && <button className="text-sm text-brand underline" onClick={() => update((s) => ({ ...s, phrases: s.phrases.map((p) => (p.id === phrase.id ? { ...p, high: undefined } : p)) }))}>Reset to natural stress</button>}
+                </div>
+                {guessed.length > 0 && <p className="mt-2 rounded-lg bg-warn-soft px-3 py-2 text-sm text-warn">I guessed the stress for {guessed.map((w) => `“${w.text}”`).join(", ")} from its spelling. Say it aloud and tap a syllable if the high note is in the wrong place.</p>}
+              </div>
+            )}
+
+            <div className="mt-6 grid items-center gap-5 sm:grid-cols-[1fr_auto]">
+              <div aria-live="polite" className="min-h-14">
+                {phase === "idle" && <p className="text-lg">{step.together ? "Press Start. The guide begins after a short count, and you join in." : step.guide === "none" ? "Press Start to hear the question, then answer with the phrase." : "Press Start to listen. Your turn comes right after."}</p>}
+                {phase === "listen" && <p className="text-lg font-semibold text-brand-dark">{step.guide === "none" ? "Listen to the question…" : "Listen…"}</p>}
+                {phase === "wait" && <p className="text-lg font-semibold text-brand-dark">Hold it in your head… {countdown > 0 ? countdown : ""}</p>}
+                {phase === "record" && <p className="text-lg font-semibold text-high">{step.together ? "Sing along and tap each syllable" : "Your turn: sing it and tap each syllable"} <span className="tabular text-muted">· taps {tapCount}</span></p>}
+                {phase === "analyzing" && <p className="text-lg text-muted">Listening back…</p>}
+                {phase === "result" && result && <p className="text-lg font-semibold">{result.attempt.tips[0]}</p>}
+                {phase === "record" && <div className="mt-2 h-2 w-48 rounded-full bg-line" aria-hidden="true"><div className="h-2 rounded-full bg-voice transition-all" style={{ width: `${Math.min(100, level * 900)}%` }} /></div>}
+                {micErr && <p className="mt-2 rounded-lg bg-warn-soft px-3 py-2 text-sm text-warn" role="alert">{micErr}</p>}
+              </div>
+              <button type="button" onPointerDown={(e) => { e.preventDefault(); onTap(); }} disabled={phase !== "record"}
+                aria-label="Tap pad: tap once per syllable, or press the space bar"
+                className={`relative mx-auto flex h-28 w-28 touch-manipulation flex-col items-center justify-center rounded-full border-4 text-sm font-semibold transition ${phase === "record" ? "border-brand bg-brand-soft text-brand-dark" : "border-line bg-white text-muted"}`}>
+                {tapFlash > 0 && phase === "record" && <span key={tapFlash} className="pulse pointer-events-none absolute inset-0 rounded-full" aria-hidden="true" />}
+                <span className="text-2xl" aria-hidden="true">✋</span>Tap<span className="text-xs font-normal">or space bar</span>
+              </button>
+            </div>
+
+            <div className="mt-5 flex flex-wrap gap-2">
+              {!busy ? (
+                <button className="btn btn-primary px-6 py-3 text-base" onClick={start} disabled={!composed}>{phase === "result" ? "Try again" : "Start"}</button>
+              ) : (
+                <button className="btn btn-ghost px-6 py-3 text-base" onClick={stopNow} disabled={phase === "analyzing"}>{phase === "record" ? "I'm done" : "Stop"}</button>
+              )}
+              {phase === "result" && stepIdx < STEPS.length - 1 && (
+                <button className="btn btn-ghost" onClick={() => { update((x) => ({ ...x, settings: { ...x.settings, step: STEPS[stepIdx + 1].id } })); setResult(null); setPhase("idle"); }}>Next step: {STEPS[stepIdx + 1].name}</button>
+              )}
+              {!busy && <button className="btn btn-ghost" onClick={exampleAttempt} disabled={!composed}>See an example attempt</button>}
+            </div>
+            {step.together && phase === "idle" && <p className="mt-3 text-sm text-muted">Tip: headphones help in the sing-together steps, so the microphone hears your voice and not the guide.</p>}
+          </div>
+
+          {phase === "result" && result && (
+            <div className="space-y-4">
+              {result.example && <p className="rounded-xl bg-low-soft px-4 py-3 text-sm text-low">This is an example attempt made with a synthesized voice, so you can see the feedback without a microphone. It is not saved.</p>}
+              <div className="grid gap-3 sm:grid-cols-3">
+                <Meter name="Melody" value={result.attempt.melody} hint={!settings.pitchFeedback ? "Melody feedback is off." : result.attempt.step !== null ? `Your step from low to high: ${result.attempt.step.toFixed(1)} semitones (guide: 3).` : "Steps up and down on the right syllables."} />
+                <Meter name="Beat" value={result.attempt.beat} hint={result.attempt.tempo ? `Even taps, at your own speed${result.attempt.tempo > 1.25 ? " (slower than the guide, which is fine)" : ""}.` : "Tap once per syllable."} />
+                <Meter name="Together" value={result.attempt.together} hint="Voice and taps landing at the same time." />
+              </div>
+              {result.attempt.tips.length > 1 && (
+                <div className="card p-4">
+                  <h2 className="text-lg font-semibold">More to try</h2>
+                  <ul className="mt-2 list-disc space-y-1 pl-5 text-[15px]">{result.attempt.tips.slice(1).map((t, i) => <li key={i}>{t}</li>)}</ul>
+                </div>
+              )}
+              <details className="card p-4 text-sm">
+                <summary className="cursor-pointer font-semibold">What I measured</summary>
+                <p className="mt-2 text-muted">Heard {result.attempt.heardSyllables} of {composed?.score.notes.length} syllables with a clear pitch; found {result.attempt.nuclei.length} sung syllables and {result.attempt.taps.length} taps; aligned by {result.attempt.alignment === "nuclei" ? "your syllables" : result.attempt.alignment === "time" ? "time (syllable count did not match)" : "nothing (no voice)"}. Melody is judged by the direction of each step relative to your own voice, so any key and any octave counts.</p>
+              </details>
+            </div>
+          )}
+
+          {recentForPhrase.length > 0 && (
+            <div className="card p-4">
+              <div className="flex items-baseline justify-between"><h2 className="text-lg font-semibold">Recent attempts</h2><Link className="text-sm text-brand underline" href="/songbook">Open songbook</Link></div>
+              <ul className="mt-2 divide-y divide-line text-sm">
+                {recentForPhrase.map((a) => (
+                  <li key={a.id} className="flex flex-wrap justify-between gap-2 py-2"><span>{new Date(a.at).toLocaleString()} · step {stepById(a.step).n}</span>
+                    <span className="tabular text-muted">melody {a.melody === null ? "–" : Math.round(a.melody * 100) + "%"} · beat {a.beat === null ? "–" : Math.round(a.beat * 100) + "%"}</span></li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}

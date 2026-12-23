@@ -1,0 +1,55 @@
+"use client";
+// Practice data lives in this browser only (localStorage).
+import type { StepId } from "./steps";
+
+export type Phrase = { id: string; text: string; question?: string; high?: number[] };
+export type SavedAttempt = {
+  id: string; phraseId: string; text: string; at: string; step: StepId;
+  melody: number | null; beat: number | null; together: number | null; stepSemis: number | null;
+  ribbon: { t: number; st: number | null }[]; total: number; example?: boolean;
+};
+export type Settings = { base: number; sps: number; step: StepId; pitchFeedback: boolean; guideVolume: number };
+export type State = { v: 1; name?: string; phrases: Phrase[]; settings: Settings; attempts: SavedAttempt[] };
+
+export const DEFAULT_PHRASES: Phrase[] = [
+  { id: "p1", text: "Good morning", question: "What do you say when you wake up?" },
+  { id: "p2", text: "I want coffee", question: "What would you like to drink?" },
+  { id: "p3", text: "Thank you", question: "What do you say when someone helps you?" },
+  { id: "p4", text: "I love you", question: "What do you tell the people you care about?" },
+  { id: "p5", text: "I need help", question: "What do you say if something is wrong?" },
+  { id: "p6", text: "Call my daughter", question: "Who should I phone for you?" },
+  { id: "p7", text: "Water, please", question: "What would you like with your pills?" },
+  { id: "p8", text: "How are you today?", question: "What do you ask a friend when they visit?" },
+];
+export const DEFAULT_SETTINGS: Settings = { base: 147, sps: 1, step: "unison", pitchFeedback: true, guideVolume: 0.8 };
+const KEY = "intone.v1";
+
+export function load(): State {
+  if (typeof window === "undefined") return { v: 1, phrases: DEFAULT_PHRASES, settings: DEFAULT_SETTINGS, attempts: [] };
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY) ?? "null") as State | null;
+    if (s && s.v === 1) return { ...s, settings: { ...DEFAULT_SETTINGS, ...s.settings }, phrases: s.phrases?.length ? s.phrases : DEFAULT_PHRASES, attempts: s.attempts ?? [] };
+  } catch { /* fall through */ }
+  return { v: 1, phrases: DEFAULT_PHRASES, settings: DEFAULT_SETTINGS, attempts: [] };
+}
+export function save(s: State) {
+  try { localStorage.setItem(KEY, JSON.stringify({ ...s, attempts: s.attempts.slice(-300) })); } catch { /* storage full or blocked */ }
+}
+export const uid = () => Math.random().toString(36).slice(2, 10);
+
+// Share links carry a plan (phrases + settings) in the URL; nothing is stored on a server.
+export type Plan = { name?: string; phrases: Phrase[]; settings: Partial<Settings> };
+export function encodePlan(p: Plan): string {
+  const json = JSON.stringify(p);
+  const b = btoa(unescape(encodeURIComponent(json)));
+  return b.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+export function decodePlan(s: string): Plan | null {
+  try {
+    const b = s.replace(/-/g, "+").replace(/_/g, "/");
+    const p = JSON.parse(decodeURIComponent(escape(atob(b)))) as Plan;
+    if (!Array.isArray(p.phrases)) return null;
+    p.phrases = p.phrases.filter((x) => typeof x.text === "string" && x.text.trim()).slice(0, 30).map((x, i) => ({ id: x.id || `s${i}`, text: x.text.slice(0, 120), question: x.question?.slice(0, 160), high: x.high }));
+    return p;
+  } catch { return null; }
+}

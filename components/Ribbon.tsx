@@ -1,0 +1,65 @@
+"use client";
+import type { Note } from "@/lib/compose";
+import type { RibbonPoint } from "@/lib/ribbon";
+
+type Props = {
+  notes: Note[]; total: number; interval?: number; points?: RibbonPoint[]; taps?: number[];
+  active?: number; statuses?: (boolean | null)[]; height?: number; labels?: boolean; title?: string; playhead?: number | null;
+};
+
+const PAD_X = 18;
+
+export function Ribbon({ notes, total, interval = 3, points, taps, active = -1, statuses, height = 220, labels = true, title, playhead = null }: Props) {
+  const W = 1000, H = height;
+  const top = 18, bottom = labels ? H - 44 : H - 14;
+  const stMin = -3.5, stMax = interval + 4;
+  const y = (st: number) => bottom - ((st - stMin) / (stMax - stMin)) * (bottom - top);
+  const x = (t: number) => PAD_X + (Math.max(-0.3, Math.min(total + 0.3, t)) / Math.max(0.1, total)) * (W - 2 * PAD_X);
+  const barH = Math.max(14, (y(0) - y(interval)) * 0.62);
+  // voice trace, broken where the voice was not heard
+  const segs: string[] = [];
+  let cur = "";
+  for (const p of points ?? []) {
+    if (p.st === null) { if (cur) segs.push(cur); cur = ""; continue; }
+    const st = Math.max(stMin, Math.min(stMax, p.st));
+    cur += `${cur ? "L" : "M"}${x(p.t).toFixed(1)},${y(st).toFixed(1)} `;
+  }
+  if (cur) segs.push(cur);
+  const aria = title ?? `Melody for ${notes.map((n) => n.text).join(" ")}: ${notes.map((n) => (n.high ? "high" : "low")).join(", ")}`;
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={aria} className="w-full h-auto select-none">
+      <defs>
+        <linearGradient id="voiceGrad" x1="0" x2="1">
+          <stop offset="0" stopColor="#7c3aed" /><stop offset="0.55" stopColor="#c026d3" /><stop offset="1" stopColor="#e11d48" />
+        </linearGradient>
+      </defs>
+      {/* lanes */}
+      <line x1={PAD_X} x2={W - PAD_X} y1={y(interval)} y2={y(interval)} stroke="#f3c7bb" strokeDasharray="4 6" />
+      <line x1={PAD_X} x2={W - PAD_X} y1={y(0)} y2={y(0)} stroke="#c3d1e4" strokeDasharray="4 6" />
+      {notes.map((n, k) => {
+        const st = n.high ? interval : 0;
+        const ok = statuses?.[k];
+        const fill = n.high ? (k === active ? "#d9553a" : "#f6c2b4") : (k === active ? "#34547e" : "#c9d6e8");
+        return (
+          <g key={k}>
+            <rect x={x(n.start) + 3} y={y(st) - barH / 2} width={Math.max(6, x(n.start + n.dur) - x(n.start) - 6)} height={barH} rx={barH / 2}
+              fill={fill} stroke={ok === true ? "#15803d" : ok === false ? "#b45309" : "none"} strokeWidth={ok === null || ok === undefined ? 0 : 3} />
+            {labels && (
+              <text x={(x(n.start) + x(n.start + n.dur)) / 2} y={H - 16} textAnchor="middle" fontSize={notes.length > 9 ? 22 : 28}
+                fontWeight={n.high ? 700 : 500} fill={k === active ? "#0b5a54" : "#1b2430"} style={{ fontFamily: "var(--font-sans)" }}>
+                {n.text}
+              </text>
+            )}
+          </g>
+        );
+      })}
+      {(taps ?? []).map((t, k) => (
+        <circle key={`t${k}`} cx={x(t)} cy={bottom + 6} r={5} fill="#0f766e" opacity={0.8} />
+      ))}
+      {segs.map((d, k) => (
+        <path key={k} d={d} fill="none" stroke="url(#voiceGrad)" strokeWidth={6} strokeLinecap="round" strokeLinejoin="round" opacity={0.92} />
+      ))}
+      {playhead !== null && <line x1={x(playhead)} x2={x(playhead)} y1={top - 6} y2={bottom + 10} stroke="#0f766e" strokeWidth={2} opacity={0.6} />}
+    </svg>
+  );
+}

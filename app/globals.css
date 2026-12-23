@@ -1,0 +1,46 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #1b2430;
+  --color-muted: #4f5d6b;
+  --color-line: #e4ddd2;
+  --color-paper: #fbf8f3;
+  --color-brand: #0f766e;
+  --color-brand-dark: #0b5a54;
+  --color-brand-soft: #e3f3f1;
+  --color-high: #d9553a;
+  --color-high-soft: #fcebe6;
+  --color-low: #34547e;
+  --color-low-soft: #e6edf6;
+  --color-voice: #7c3aed;
+  --color-good: #15803d;
+  --color-good-soft: #e7f6ec;
+  --color-warn: #8a5300;
+  --color-warn-soft: #fff4df;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, ui-serif, serif;
+}
+
+html { background: var(--color-paper); color: var(--color-ink); }
+body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+@layer base {
+  :focus-visible { outline: 3px solid #f2a900; outline-offset: 2px; border-radius: 6px; }
+  h1, h2, h3 { font-family: var(--font-serif); letter-spacing: -0.01em; }
+}
+.tabular { font-variant-numeric: tabular-nums; }
+.card { background: #fff; border: 1px solid var(--color-line); border-radius: 16px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; border-radius: 12px; padding: .6rem 1.1rem; font-weight: 600; font-size: .95rem; transition: background .15s, border-color .15s; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.btn-primary { background: var(--color-brand); color: #fff; }
+.btn-primary:hover:not(:disabled) { background: var(--color-brand-dark); }
+.btn-ghost { background: #fff; border: 1px solid var(--color-line); color: var(--color-ink); }
+.btn-ghost:hover:not(:disabled) { border-color: var(--color-brand); }
+.chip { display: inline-flex; align-items: center; border-radius: 999px; padding: .15rem .6rem; font-size: .8rem; font-weight: 600; }
+@keyframes pulse-ring { 0% { box-shadow: 0 0 0 0 rgba(15,118,110,.45); } 100% { box-shadow: 0 0 0 26px rgba(15,118,110,0); } }
+.pulse { animation: pulse-ring .5s ease-out; }
+@media (prefers-reduced-motion: reduce) { .pulse { animation: none; } }
+@media print {
+  header, footer, .no-print { display: none !important; }
+  body { background: #fff; }
+  .card { break-inside: avoid; }
+}
