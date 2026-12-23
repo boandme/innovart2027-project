@@ -26,7 +26,7 @@ step of the hierarchy.
 A website where a caregiver or SLP types the phrases that matter to this person
 ("I want coffee", "Good morning, Maria", "Call my daughter"). The server:
 1. splits each word into syllables and finds lexical stress from the bundled CMU Pronouncing
-   Dictionary (public domain, 134k words), with a rule-based fallback for names;
+   Dictionary (free to use, 135k entries), with a rule-based fallback for names;
 2. composes the MIT melody: stressed syllables high, unstressed low, minor third, about one
    syllable per second at the start, phrase-final lengthening;
 3. returns the score, which the browser plays with a warm synthesized voice and a pulsing tap

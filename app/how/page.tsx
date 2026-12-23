@@ -7,9 +7,9 @@ const SOURCES = [
   ["Norton A, Zipse L, Marchina S, Schlaug G (2009). Melodic Intonation Therapy: shared insights on how it is done and why it might help. Annals of the New York Academy of Sciences 1169:431–436.", "https://pmc.ncbi.nlm.nih.gov/articles/PMC2780359/"],
   ["Zumbansen A, Peretz I, Hébert S (2014). Melodic Intonation Therapy: back to basics for future research. Frontiers in Neurology 5:7.", "https://www.frontiersin.org/journals/neurology/articles/10.3389/fneur.2014.00007/full"],
   ["Siponkoski ST et al. (2022). Efficacy of a multicomponent singing intervention on communication and psychosocial functioning in chronic aphasia: a randomized controlled crossover trial. Brain Communications 5(1):fcac337.", "https://pmc.ncbi.nlm.nih.gov/articles/PMC9847537/"],
-  ["de Cheveigné A, Kawahara H (2002). YIN, a fundamental frequency estimator for speech and music. JASA 111(4):1917–1930.", "https://pubs.aip.org/asa/jasa/article/111/4/1917/547221/YIN-a-fundamental-frequency-estimator-for-speech"],
-  ["de Jong NH, Wempe T (2009). Praat script to detect syllable nuclei and measure speech rate automatically. Behavior Research Methods 41(2):385–390.", "https://link.springer.com/article/10.3758/BRM.41.2.385"],
-  ["The CMU Pronouncing Dictionary (Carnegie Mellon University).", "http://www.speech.cs.cmu.edu/cgi-bin/cmudict"],
+  ["de Cheveigné A, Kawahara H (2002). YIN, a fundamental frequency estimator for speech and music. JASA 111(4):1917–1930.", "https://doi.org/10.1121/1.1458024"],
+  ["de Jong NH, Wempe T (2009). Praat script to detect syllable nuclei and measure speech rate automatically. Behavior Research Methods 41(2):385–390.", "https://doi.org/10.3758/BRM.41.2.385"],
+  ["The CMU Pronouncing Dictionary (Carnegie Mellon University).", "https://github.com/cmusphinx/cmudict"],
 ];
 
 export default function How() {
@@ -23,7 +23,7 @@ export default function How() {
 
       <h2 className="mt-8 text-2xl font-semibold">From phrase to melody</h2>
       <ol className="mt-2 list-decimal space-y-2 pl-5">
-        <li><strong>Syllables and stress.</strong> The server looks up each word in the CMU Pronouncing Dictionary (about 134,000 words) and reads the stress mark on each vowel. Short function words (I, the, to, my) are sung low because they are unstressed in a phrase. Words not in the dictionary are split by spelling and flagged.</li>
+        <li><strong>Syllables and stress.</strong> The server looks up each word in the CMU Pronouncing Dictionary (more than 130,000 entries) and reads the stress mark on each vowel. Short function words (I, the, to, my) are sung low because they are unstressed in a phrase. Words not in the dictionary are split by spelling and flagged.</li>
         <li><strong>Composition.</strong> Stressed syllables get one beat on the high note, unstressed syllables a slightly shorter beat on the low note, and the last syllable is held for 1.6 beats. The pace starts at one syllable a second and can be slowed.</li>
         <li><strong>The guide.</strong> The browser plays the melody with a synthesized vowel-like voice (or a hum in step 1) at the person&apos;s own comfortable pitch, found by humming one note for three seconds.</li>
       </ol>

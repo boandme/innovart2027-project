@@ -51,7 +51,7 @@ export default function Home() {
       <section className="border-y border-line bg-white">
         <div className="mx-auto grid max-w-6xl gap-6 px-4 py-12 md:grid-cols-3">
           {[
-            ["1 · Type their phrases", "“Good morning, Maria.” “I need the bathroom.” Intone finds each syllable and its stress in a 134,000-word pronouncing dictionary and composes the melody: stressed syllables high, the rest low, the last one held."],
+            ["1 · Type their phrases", "“Good morning, Maria.” “I need the bathroom.” Intone finds each syllable and its stress in a pronouncing dictionary of more than 130,000 entries and composes the melody: stressed syllables high, the rest low, the last one held."],
             ["2 · Sing and tap", "The guide hums or sings at a pitch that suits their voice while a pad pulses once per syllable. They sing along and tap with the left hand, the core of MIT, at whatever support step they are on."],
             ["3 · See the voice", "A pitch tracker draws their voice over the melody. Feedback is about shape and beat, never perfect pitch: did the voice step up on “mor”? Were the taps even? One gentle tip at a time."],
           ].map(([h, p]) => (
