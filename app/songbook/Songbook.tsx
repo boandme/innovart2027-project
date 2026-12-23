@@ -61,7 +61,7 @@ export default function Songbook() {
               const sc = scores[p.id];
               return (
                 <article key={p.id} className="card p-3">
-                  {sc ? <Ribbon notes={sc.notes} total={sc.total} points={best.total ? best.ribbon.map((r) => ({ t: (r.t * sc.total) / best.total, st: r.st })) : best.ribbon} height={180} title={`Best attempt for ${p.text}`} /> : <div className="h-32" />}
+                  {sc ? <Ribbon notes={sc.notes} total={sc.total} points={best.total ? best.ribbon.map((r) => ({ t: (r.t * sc.total) / best.total, st: r.st })) : best.ribbon} height={330} labelSize={44} title={`Best attempt for ${p.text}`} /> : <div className="h-32" />}
                   <h2 className="px-1 text-xl font-semibold">{p.text}</h2>
                   <p className="px-1 pb-1 text-sm text-muted tabular">Furthest step {stepById(best.step).n} · {list.length} attempt{list.length === 1 ? "" : "s"} · best melody {pct(best.melody)}, beat {pct(best.beat)}</p>
                 </article>

@@ -45,6 +45,7 @@ export default function Studio() {
   const rafRef = useRef<number>(0);
   const timers = useRef<number[]>([]);
   const runRef = useRef(0);
+  const padRef = useRef<HTMLButtonElement>(null);
 
   // load state (and a therapist's plan from the URL)
   useEffect(() => {
@@ -128,6 +129,8 @@ export default function Studio() {
     const rec = record(streamRef.current!);
     recRef.current = rec; tapsRef.current = []; setTapCount(0);
     setPhase("record");
+    // move focus to the tap pad so the space bar taps instead of pressing another button
+    window.setTimeout(() => padRef.current?.focus(), 60);
     if (withGuideAt !== undefined) {
       follow(withGuideAt, score, 1.0);
       later(() => finish(), (withGuideAt - audio().currentTime + score.total + 1.2) * 1000);
@@ -344,7 +347,7 @@ export default function Studio() {
 
             <div className="mt-5 rounded-2xl bg-paper p-2 sm:p-4">
               {composed ? (
-                <Ribbon notes={composed.score.notes} total={composed.score.total} interval={composed.score.interval} active={active} playhead={playhead}
+                <Ribbon notes={composed.score.notes} total={composed.score.total} interval={composed.score.interval} active={active} playhead={playhead} height={260} labelSize={composed.score.notes.length > 9 ? 24 : 32}
                   points={phase === "result" ? result?.points : undefined} taps={phase === "result" ? result?.taps : undefined}
                   statuses={phase === "result" && result ? composed.score.notes.map((_, k) => {
                     const tr = result.attempt.transitions.find((t) => t.to === k);
@@ -381,7 +384,7 @@ export default function Studio() {
                 {phase === "record" && <div className="mt-2 h-2 w-48 rounded-full bg-line" aria-hidden="true"><div className="h-2 rounded-full bg-voice transition-all" style={{ width: `${Math.min(100, level * 900)}%` }} /></div>}
                 {micErr && <p className="mt-2 rounded-lg bg-warn-soft px-3 py-2 text-sm text-warn" role="alert">{micErr}</p>}
               </div>
-              <button type="button" onPointerDown={(e) => { e.preventDefault(); onTap(); }} disabled={phase !== "record"}
+              <button type="button" ref={padRef} onPointerDown={(e) => { e.preventDefault(); onTap(); }} disabled={phase !== "record"}
                 aria-label="Tap pad: tap once per syllable, or press the space bar"
                 className={`relative mx-auto flex h-28 w-28 touch-manipulation flex-col items-center justify-center rounded-full border-4 text-sm font-semibold transition ${phase === "record" ? "border-brand bg-brand-soft text-brand-dark" : "border-line bg-white text-muted"}`}>
                 {tapFlash > 0 && phase === "record" && <span key={tapFlash} className="pulse pointer-events-none absolute inset-0 rounded-full" aria-hidden="true" />}

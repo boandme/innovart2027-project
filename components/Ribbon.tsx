@@ -4,14 +4,15 @@ import type { RibbonPoint } from "@/lib/ribbon";
 
 type Props = {
   notes: Note[]; total: number; interval?: number; points?: RibbonPoint[]; taps?: number[];
-  active?: number; statuses?: (boolean | null)[]; height?: number; labels?: boolean; title?: string; playhead?: number | null;
+  active?: number; statuses?: (boolean | null)[]; height?: number; labels?: boolean; title?: string; playhead?: number | null; labelSize?: number;
 };
 
 const PAD_X = 18;
 
-export function Ribbon({ notes, total, interval = 3, points, taps, active = -1, statuses, height = 220, labels = true, title, playhead = null }: Props) {
+export function Ribbon({ notes, total, interval = 3, points, taps, active = -1, statuses, height = 220, labels = true, title, playhead = null, labelSize }: Props) {
   const W = 1000, H = height;
-  const top = 18, bottom = labels ? H - 44 : H - 14;
+  const fs = labelSize ?? (notes.length > 9 ? 22 : 28);
+  const top = 18, bottom = labels ? H - fs - 18 : H - 14;
   const stMin = -3.5, stMax = interval + 4;
   const y = (st: number) => bottom - ((st - stMin) / (stMax - stMin)) * (bottom - top);
   const x = (t: number) => PAD_X + (Math.max(-0.3, Math.min(total + 0.3, t)) / Math.max(0.1, total)) * (W - 2 * PAD_X);
@@ -45,7 +46,7 @@ export function Ribbon({ notes, total, interval = 3, points, taps, active = -1, 
             <rect x={x(n.start) + 3} y={y(st) - barH / 2} width={Math.max(6, x(n.start + n.dur) - x(n.start) - 6)} height={barH} rx={barH / 2}
               fill={fill} stroke={ok === true ? "#15803d" : ok === false ? "#b45309" : "none"} strokeWidth={ok === null || ok === undefined ? 0 : 3} />
             {labels && (
-              <text x={(x(n.start) + x(n.start + n.dur)) / 2} y={H - 16} textAnchor="middle" fontSize={notes.length > 9 ? 22 : 28}
+              <text x={(x(n.start) + x(n.start + n.dur)) / 2} y={H - 12} textAnchor="middle" fontSize={fs}
                 fontWeight={n.high ? 700 : 500} fill={k === active ? "#0b5a54" : "#1b2430"} style={{ fontFamily: "var(--font-sans)" }}>
                 {n.text}
               </text>

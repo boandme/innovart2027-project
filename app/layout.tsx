@@ -16,10 +16,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 bg-white px-3 py-2 rounded z-50">Skip to content</a>
         <header className="sticky top-0 z-30 border-b border-line bg-paper/90 backdrop-blur">
           <nav aria-label="Main" className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
-            <Link href="/" className="flex shrink-0 items-center gap-2 text-xl font-semibold tracking-tight" style={{ fontFamily: "var(--font-serif)" }}><Logo />Intone</Link>
+            <Link href="/" className="flex shrink-0 items-center gap-2 text-lg sm:text-xl font-semibold tracking-tight" style={{ fontFamily: "var(--font-serif)" }}><Logo />Intone</Link>
             <ul className="flex items-center gap-0.5 text-sm sm:gap-1 sm:text-[15px]">
-              {[["/studio", "Studio"], ["/songbook", "Songbook"], ["/setup", "For therapists"], ["/how", "How it works"]].map(([h, l]) => (
-                <li key={h}><Link className="rounded-md px-2 py-1.5 hover:bg-brand-soft sm:px-3" href={h}>{l}</Link></li>
+              {[["/studio", "Studio", "Studio"], ["/songbook", "Songbook", "Songbook"], ["/setup", "For therapists", "Therapists"], ["/how", "How it works", "About"]].map(([h, l, short]) => (
+                <li key={h}><Link className="whitespace-nowrap rounded-md px-1.5 py-1.5 hover:bg-brand-soft sm:px-3" href={h}><span className="hidden sm:inline">{l}</span><span className="sm:hidden">{short}</span></Link></li>
               ))}
             </ul>
           </nav>

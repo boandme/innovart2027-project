@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { encodePlan, DEFAULT_SETTINGS, type Phrase } from "@/lib/store";
 import { STEPS, type StepId } from "@/lib/steps";
 import { VOICE_PRESETS, noteName } from "@/lib/notes";
@@ -18,6 +18,8 @@ export default function Setup() {
   const [base, setBase] = useState(DEFAULT_SETTINGS.base);
   const [pitch, setPitch] = useState(true);
   const [copied, setCopied] = useState(false);
+  const [origin, setOrigin] = useState("");
+  useEffect(() => setOrigin(window.location.origin), []);
 
   const phrases: Phrase[] = useMemo(() => text.split("\n").map((l) => l.trim()).filter(Boolean).slice(0, 30).map((l, i) => {
     const [t, q] = l.split("|").map((x) => x.trim());
@@ -25,10 +27,10 @@ export default function Setup() {
   }).filter((p) => p.text), [text]);
 
   const link = useMemo(() => {
-    if (typeof window === "undefined" || !phrases.length) return "";
+    if (!origin || !phrases.length) return "";
     const code = encodePlan({ name: name.trim() || undefined, phrases, settings: { step, sps, base, pitchFeedback: pitch } });
-    return `${window.location.origin}/studio?plan=${code}`;
-  }, [phrases, name, step, sps, base, pitch]);
+    return `${origin}/studio?plan=${code}`;
+  }, [origin, phrases, name, step, sps, base, pitch]);
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8">

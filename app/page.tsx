@@ -38,7 +38,7 @@ export default function Home() {
           <p className="mt-4 text-sm text-muted">Free, in the browser, no account. The voice is analyzed on your device and never uploaded.</p>
         </div>
         <figure className="card p-4 sm:p-6">
-          <Ribbon notes={hero.score.notes} total={hero.score.total} points={hero.points} taps={hero.taps} title="Example melody ribbon for Good morning, Maria, with a sung attempt drawn over it" />
+          <Ribbon notes={hero.score.notes} total={hero.score.total} points={hero.points} taps={hero.taps} height={360} labelSize={34} title="Example melody ribbon for Good morning, Maria, with a sung attempt drawn over it" />
           <figcaption className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
             <span><span className="chip bg-high-soft text-high">high</span> stressed syllables</span>
             <span><span className="chip bg-low-soft text-low">low</span> a minor third below</span>
@@ -81,7 +81,7 @@ export default function Home() {
           <div className="mt-6 grid gap-4 md:grid-cols-3">
             {small.map((d) => (
               <figure key={d.t} className="card p-3">
-                <Ribbon notes={d.score.notes} total={d.score.total} points={d.points} taps={d.taps} height={180} title={`Example ribbon for ${d.t}`} />
+                <Ribbon notes={d.score.notes} total={d.score.total} points={d.points} taps={d.taps} height={330} labelSize={44} title={`Example ribbon for ${d.t}`} />
                 <figcaption className="px-1 pb-1 text-center font-semibold" style={{ fontFamily: "var(--font-serif)" }}>{d.t}</figcaption>
               </figure>
             ))}
