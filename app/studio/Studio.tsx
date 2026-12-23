@@ -10,7 +10,8 @@ import { audio, getMic, playGuide, record, speak, tick, type Recorder } from "@/
 import { scoreAttempt, type Attempt } from "@/lib/score";
 import { ribbonPoints, mapTaps, type RibbonPoint } from "@/lib/ribbon";
 import { synthAttempt } from "@/lib/synth";
-import { track, voicedMask, median } from "@/lib/pitch";
+import { track, voicedMask, median, downsample, yin } from "@/lib/pitch";
+import { semitones } from "@/lib/compose";
 import { noteName, VOICE_PRESETS } from "@/lib/notes";
 import { Ribbon } from "@/components/Ribbon";
 import { Meter } from "@/components/Meter";
@@ -46,6 +47,8 @@ export default function Studio() {
   const timers = useRef<number[]>([]);
   const runRef = useRef(0);
   const padRef = useRef<HTMLButtonElement>(null);
+  const liveRef = useRef<RibbonPoint[]>([]);
+  const [live, setLive] = useState<RibbonPoint[]>([]);
 
   // load state (and a therapist's plan from the URL)
   useEffect(() => {
@@ -83,13 +86,37 @@ export default function Studio() {
   const later = (fn: () => void, ms: number) => { timers.current.push(window.setTimeout(fn, ms)); };
   useEffect(() => () => { clearTimers(); recRef.current?.close(); streamRef.current?.getTracks().forEach((t) => t.stop()); }, []);
 
+  // live pitch: run YIN on the newest microphone buffer and draw it while the person sings
+  const sampleLive = (tScore: number) => {
+    const rec = recRef.current;
+    if (!rec || !st) return;
+    const buf = rec.latest();
+    if (!buf) return;
+    const last = liveRef.current[liveRef.current.length - 1];
+    if (last && tScore - last.t < 0.03) return;
+    let e = 0; for (let i = 0; i < buf.length; i++) e += buf[i] * buf[i];
+    const rms = Math.sqrt(e / buf.length);
+    let stv: number | null = null;
+    if (rms > 0.01) {
+      const { y, sr } = downsample(buf, rec.sr);
+      const r = yin(y, sr);
+      if (r.f0 && r.ap < 0.3) {
+        stv = semitones(r.f0, st.settings.base);
+        while (stv > 9) stv -= 12;
+        while (stv < -6) stv += 12;
+      }
+    }
+    liveRef.current = [...liveRef.current, { t: tScore, st: stv }];
+    setLive(liveRef.current);
+  };
+
   const follow = (t0: number, score: Score, extra = 0) => {
     const c = audio();
     const loop = () => {
       const t = c.currentTime - t0;
       setPlayhead(t >= -0.2 && t <= score.total + 0.2 ? Math.max(0, t) : null);
       setActive(score.notes.findIndex((n) => t >= n.start && t < n.start + n.dur));
-      if (recRef.current) setLevel(recRef.current.level());
+      if (recRef.current) { setLevel(recRef.current.level()); if (t >= 0) sampleLive(t); }
       if (t < score.total + extra) rafRef.current = requestAnimationFrame(loop);
       else { setActive(-1); setPlayhead(null); }
     };
@@ -128,6 +155,7 @@ export default function Studio() {
   const beginRecording = (score: Score, withGuideAt?: number) => {
     const rec = record(streamRef.current!);
     recRef.current = rec; tapsRef.current = []; setTapCount(0);
+    liveRef.current = []; setLive([]);
     setPhase("record");
     // move focus to the tap pad so the space bar taps instead of pressing another button
     window.setTimeout(() => padRef.current?.focus(), 60);
@@ -137,7 +165,7 @@ export default function Studio() {
     } else {
       // your turn: stop after a long silence once the voice has started, or at the time limit
       const limit = score.total * 2.2 + 2.5;
-      let heard = false, quietSince = 0;
+      let heard = false, quietSince = 0, firstVoice = 0;
       const c = audio();
       const startT = c.currentTime;
       const watch = () => {
@@ -145,7 +173,8 @@ export default function Studio() {
         const lv = recRef.current.level();
         setLevel(lv);
         const t = c.currentTime - startT;
-        if (lv > 0.02) { heard = true; quietSince = t; }
+        if (lv > 0.02) { if (!heard) firstVoice = t; heard = true; quietSince = t; }
+        if (heard) sampleLive(t - firstVoice);
         if ((heard && t - quietSince > 1.6 && t > 1) || t > limit) { finish(); return; }
         rafRef.current = requestAnimationFrame(watch);
       };
@@ -348,7 +377,7 @@ export default function Studio() {
             <div className="mt-5 rounded-2xl bg-paper p-2 sm:p-4">
               {composed ? (
                 <Ribbon notes={composed.score.notes} total={composed.score.total} interval={composed.score.interval} active={active} playhead={playhead} height={260} labelSize={composed.score.notes.length > 9 ? 24 : 32}
-                  points={phase === "result" ? result?.points : undefined} taps={phase === "result" ? result?.taps : undefined}
+                  points={phase === "result" ? result?.points : phase === "record" ? live : undefined} taps={phase === "result" ? result?.taps : undefined}
                   statuses={phase === "result" && result ? composed.score.notes.map((_, k) => {
                     const tr = result.attempt.transitions.find((t) => t.to === k);
                     if (k === 0) return result.attempt.syllables[0]?.heard ? true : null;
@@ -401,6 +430,7 @@ export default function Studio() {
               {phase === "result" && stepIdx < STEPS.length - 1 && (
                 <button className="btn btn-ghost" onClick={() => { update((x) => ({ ...x, settings: { ...x.settings, step: STEPS[stepIdx + 1].id } })); setResult(null); setPhase("idle"); }}>Next step: {STEPS[stepIdx + 1].name}</button>
               )}
+              {!busy && phrase && <button className="btn btn-ghost" onClick={() => void speak(phrase.text)}>Hear the words spoken</button>}
               {!busy && <button className="btn btn-ghost" onClick={exampleAttempt} disabled={!composed}>See an example attempt</button>}
             </div>
             {step.together && phase === "idle" && <p className="mt-3 text-sm text-muted">Tip: headphones help in the sing-together steps, so the microphone hears your voice and not the guide.</p>}

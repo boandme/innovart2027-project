@@ -53,7 +53,7 @@ export default function Home() {
           {[
             ["1 · Type their phrases", "“Good morning, Maria.” “I need the bathroom.” Intone finds each syllable and its stress in a pronouncing dictionary of more than 130,000 entries and composes the melody: stressed syllables high, the rest low, the last one held."],
             ["2 · Sing and tap", "The guide hums or sings at a pitch that suits their voice while a pad pulses once per syllable. They sing along and tap with the left hand, the core of MIT, at whatever support step they are on."],
-            ["3 · See the voice", "A pitch tracker draws their voice over the melody. Feedback is about shape and beat, never perfect pitch: did the voice step up on “mor”? Were the taps even? One gentle tip at a time."],
+            ["3 · See the voice", "A pitch tracker draws their voice over the melody as they sing. Feedback is about shape and beat, never perfect pitch: did the voice step up on “mor”? Were the taps even? One gentle tip at a time."],
           ].map(([h, p]) => (
             <div key={h}><h2 className="text-2xl font-semibold">{h}</h2><p className="mt-2 text-muted">{p}</p></div>
           ))}

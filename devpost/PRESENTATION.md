@@ -13,14 +13,14 @@ Setup before going live: Chrome, the site open on /studio, headphones on (so the
 
 ## 1:45–5:15 · Live demo (in this order)
 1. **Compose (30 s).** Type "Good night, Oluwaseun". Point out the high and low notes, the flagged name, and tap a syllable to move the high note. Then switch to "Good morning, Maria".
-2. **Sing together, step 2 (60 s).** Press Start, sing and tap the space bar. Show the line drawn over the melody, the three meters and the single tip.
+2. **Sing together, step 2 (60 s).** Press Start, sing and tap the space bar. Point at the live line following my voice, then the aligned line drawn over the melody, the three meters and the single tip.
 3. **Make a mistake on purpose (45 s).** Sing "mor" low. Show the amber outline and the tip naming "mor".
 4. **Support steps (30 s).** Click through steps 1–6 and explain fading: hum, sing together, guide fades, listen then sing, wait three seconds, answer a question.
 5. **Songbook and therapist link (45 s).** Show the drawn songs and the practice log. Open For therapists, change the step, copy the link, and explain that the plan lives in the link, with no accounts and no server storage.
 
 ## 5:15–6:15 · How it works (the How it works page)
 - Stress from the CMU Pronouncing Dictionary on the server; function words low; spelling fallback flagged.
-- YIN pitch tracking every 10 ms in the browser; syllables from loudness peaks with dips, only where the voice is pitched.
+- YIN pitch tracking in the browser, live while singing and every 10 ms afterwards; syllables from loudness peaks with dips, only where the voice is pitched.
 - Melody judged by direction relative to your own voice (any key, any octave); octave errors folded; rhythm scored tempo-free.
 - 28 automated tests, including synthesized attempts with a wrong note, a monotone, a slow singer and audio dropouts.
 
@@ -34,7 +34,7 @@ Setup before going live: Chrome, the site open on /studio, headphones on (so the
 
 **Have you tested it with patients?** No. I haven't, and I don't claim any outcomes. I tested the analysis with synthesized voices with known mistakes and through a real browser microphone path. The next step is review by speech-language pathologists and a study they lead.
 
-**Why not use speech recognition to check the words?** Speech recognizers do poorly on aphasic and dysarthric speech, and MIT practice is about getting the melody and rhythm going first. Wrong-word feedback from a machine could also be discouraging. Pronunciation stays the therapist's job.
+**Why not use speech recognition to check the words?** General speech recognizers are trained mostly on typical speech and can be unreliable on aphasic speech, and MIT practice is about getting the melody and rhythm going first. Wrong-word feedback from a machine could also be discouraging. Pronunciation stays the therapist's job.
 
 **What if the person can't sing in tune?** The melody check uses the direction of each step relative to their own voice, with a one-semitone threshold. They don't need the right notes, only a voice that rises on stressed syllables. If the pitch is unclear, it says so and still scores the beat.
 

@@ -80,7 +80,7 @@ export function speak(text: string): Promise<void> {
   });
 }
 
-export type Recorder = { stop: () => { samples: Float32Array; sr: number }; t0: number; level: () => number; close: () => void };
+export type Recorder = { stop: () => { samples: Float32Array; sr: number }; t0: number; level: () => number; latest: () => Float32Array | null; sr: number; close: () => void };
 
 export async function getMic(): Promise<MediaStream> {
   return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: true } });
@@ -105,7 +105,9 @@ export function record(stream: MediaStream): Recorder {
   const close = () => { try { src.disconnect(); proc.disconnect(); } catch { /* already closed */ } };
   return {
     t0,
+    sr: c.sampleRate,
     level: () => last,
+    latest: () => (chunks.length ? chunks[chunks.length - 1] : null),
     close,
     stop: () => {
       close();

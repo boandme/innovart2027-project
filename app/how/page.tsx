@@ -30,7 +30,7 @@ export default function How() {
 
       <h2 className="mt-8 text-2xl font-semibold">Listening to an attempt</h2>
       <ol className="mt-2 list-decimal space-y-2 pl-5">
-        <li><strong>Pitch.</strong> The recording is tracked every 10 ms with the YIN estimator (de Cheveigné & Kawahara, 2002). Only clearly periodic, loud-enough frames count as voice. Octave jumps are folded back so a pitch-tracker octave error can&apos;t flip a step.</li>
+        <li><strong>Pitch.</strong> While the person sings, the newest microphone buffer is tracked for a live line. Afterwards the whole recording is tracked every 10 ms with the YIN estimator (de Cheveigné & Kawahara, 2002). Only clearly periodic, loud-enough frames count as voice. Octave jumps are folded back so a pitch-tracker octave error can&apos;t flip a step.</li>
         <li><strong>Syllables.</strong> Sung syllables are found as peaks in the loudness envelope separated by dips, the same idea as de Jong & Wempe&apos;s syllable-nuclei method. If the count matches the phrase, each syllable is measured around its own peak; otherwise the melody is stretched over the sung part.</li>
         <li><strong>Melody score.</strong> For each pair of neighbouring syllables, did the voice go up, down or stay level as the melody does? A step counts as up or down at one semitone or more. Because everything is relative, any key and any octave is fine.</li>
         <li><strong>Beat and together.</strong> Taps are compared with the melody&apos;s rhythm after removing overall speed, so slow is never wrong. “Together” is the share of sung syllables with a tap at their start.</li>
