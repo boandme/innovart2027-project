@@ -407,7 +407,7 @@ export default function Studio() {
             <div className="space-y-4">
               {result.example && <p className="rounded-xl bg-low-soft px-4 py-3 text-sm text-low">This is an example attempt made with a synthesized voice, so you can see the feedback without a microphone. It is not saved.</p>}
               <div className="grid gap-3 sm:grid-cols-3">
-                <Meter name="Melody" value={result.attempt.melody} hint={!settings.pitchFeedback ? "Melody feedback is off." : result.attempt.step !== null ? `Your step from low to high: ${result.attempt.step.toFixed(1)} semitones (guide: 3).` : "Steps up and down on the right syllables."} />
+                <Meter name="Melody" value={result.attempt.melody} hint={!settings.pitchFeedback ? "Melody feedback is off." : result.attempt.step !== null ? `Your step from low to high: ${Math.abs(result.attempt.step) < 0.05 ? "0.0" : result.attempt.step.toFixed(1)} semitones (guide: 3).` : "Steps up and down on the right syllables."} />
                 <Meter name="Beat" value={result.attempt.beat} hint={result.attempt.tempo ? `Even taps, at your own speed${result.attempt.tempo > 1.25 ? " (slower than the guide, which is fine)" : ""}.` : "Tap once per syllable."} />
                 <Meter name="Together" value={result.attempt.together} hint="Voice and taps landing at the same time." />
               </div>

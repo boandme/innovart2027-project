@@ -6,7 +6,7 @@ export function noteName(f: number): string {
 export const VOICE_PRESETS = [
   { label: "Low voice", base: 110 },
   { label: "Lower-middle", base: 131 },
-  { label: "Middle", base: 165 },
-  { label: "Higher", base: 196 },
-  { label: "High voice", base: 247 },
+  { label: "Middle", base: 147 },
+  { label: "Higher", base: 175 },
+  { label: "High voice", base: 220 },
 ];

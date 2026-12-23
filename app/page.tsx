@@ -103,7 +103,7 @@ export default function Home() {
             <li>✓ An educational practice tool, not a medical device. It does not diagnose or replace therapy.</li>
             <li>✓ Microphone audio is analyzed in the browser and thrown away; only scores and the drawn line are saved, on this device.</li>
             <li>✓ It says “I couldn&apos;t hear that” instead of inventing a score.</li>
-            <li>✓ Large type, big tap target, keyboard and switch friendly (space bar taps).</li>
+            <li>✓ Large type and a big tap target. The space bar also taps, so a keyboard or an adaptive switch that sends a key press works.</li>
           </ul>
         </div>
       </section>
