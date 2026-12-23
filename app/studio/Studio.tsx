@@ -1,4 +1,5 @@
 "use client";
+import { apiFetch } from "@/lib/api-client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -71,12 +72,12 @@ export default function Studio() {
   const settings = st?.settings;
   const step = stepById(settings?.step ?? "unison");
 
-  // compose on the server whenever the phrase, tempo or stress override changes
+  // compose again whenever the phrase, tempo or stress override changes
   useEffect(() => {
     if (!phrase || !settings) return;
     let alive = true;
     setComposeErr(null);
-    fetch("/api/compose", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: phrase.text, sps: settings.sps, high: phrase.high }) })
+    apiFetch("/api/compose", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: phrase.text, sps: settings.sps, high: phrase.high }) })
       .then(async (r) => { const j = await r.json(); if (!alive) return; if (!r.ok) { setComposeErr(j.error ?? "Could not compose that phrase."); setComposed(null); } else setComposed(j); })
       .catch(() => alive && setComposeErr("Could not reach the composer. Check your connection and try again."));
     return () => { alive = false; };

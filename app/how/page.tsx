@@ -23,7 +23,7 @@ export default function How() {
 
       <h2 className="mt-8 text-2xl font-semibold">From phrase to melody</h2>
       <ol className="mt-2 list-decimal space-y-2 pl-5">
-        <li><strong>Syllables and stress.</strong> The server looks up each word in the CMU Pronouncing Dictionary (more than 130,000 entries) and reads the stress mark on each vowel. Short function words (I, the, to, my) are sung low because they are unstressed in a phrase. Words not in the dictionary are split by spelling and flagged.</li>
+        <li><strong>Syllables and stress.</strong> The app looks up each word in the CMU Pronouncing Dictionary (more than 130,000 entries) and reads the stress mark on each vowel. Short function words (I, the, to, my) are sung low because they are unstressed in a phrase. Words not in the dictionary are split by spelling and flagged.</li>
         <li><strong>Composition.</strong> Stressed syllables get one beat on the high note, unstressed syllables a slightly shorter beat on the low note, and the last syllable is held for 1.6 beats. The pace starts at one syllable a second and can be slowed.</li>
         <li><strong>The guide.</strong> The browser plays the melody with a synthesized vowel-like voice (or a hum in step 1) at the person&apos;s own comfortable pitch, found by humming one note for three seconds.</li>
       </ol>
@@ -47,7 +47,7 @@ export default function How() {
       </ul>
 
       <h2 className="mt-8 text-2xl font-semibold">Privacy</h2>
-      <p className="mt-2">Audio is processed in the browser and discarded. The server only receives the phrase text to compose its melody. Scores and the drawn voice line are saved in this browser&apos;s local storage, and you can clear them in the songbook.</p>
+      <p className="mt-2">Audio is processed in the browser and discarded. Phrases are composed on the device too. Scores and the drawn voice line are saved in this browser&apos;s local storage, and you can clear them in the songbook.</p>
 
       <h2 className="mt-8 text-2xl font-semibold">Sources</h2>
       <ol className="mt-2 list-decimal space-y-2 pl-5 text-sm">

@@ -1,4 +1,5 @@
 "use client";
+import { apiFetch } from "@/lib/api-client";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { load, save, type State, type SavedAttempt } from "@/lib/store";
@@ -24,7 +25,7 @@ export default function Songbook() {
   useEffect(() => {
     if (!st) return;
     const phrases = st.phrases.filter((p) => byPhrase.has(p.id));
-    Promise.all(phrases.map((p) => fetch("/api/compose", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: p.text, sps: st.settings.sps, high: p.high }) })
+    Promise.all(phrases.map((p) => apiFetch("/api/compose", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: p.text, sps: st.settings.sps, high: p.high }) })
       .then((r) => r.json()).then((j) => [p.id, j.score] as const).catch(() => [p.id, null] as const)))
       .then((rows) => setScores(Object.fromEntries(rows.filter((r) => r[1]).map(([id, s]) => [id, { notes: s.notes, total: s.total }]))));
   }, [st, byPhrase]);

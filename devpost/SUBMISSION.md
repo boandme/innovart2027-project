@@ -16,7 +16,7 @@ What struck me is how much of this depends on a second person singing with you. 
 ## What it does
 Intone is a practice studio for MIT that runs in the browser.
 
-1. **Type the phrases that matter.** A family member or speech-language pathologist adds phrases. The server splits each word into syllables and reads its lexical stress from the CMU Pronouncing Dictionary. Short function words (I, the, to, my) stay low because they are unstressed inside a phrase. A name the dictionary doesn't know (for example "Oluwaseun") is split by spelling and flagged with a note to check it; tapping any syllable moves it between the high and low note.
+1. **Type the phrases that matter.** A family member or speech-language pathologist adds phrases. The app splits each word into syllables and reads its lexical stress from the CMU Pronouncing Dictionary. Short function words (I, the, to, my) stay low because they are unstressed inside a phrase. A name the dictionary doesn't know (for example "Oluwaseun") is split by spelling and flagged with a note to check it; tapping any syllable moves it between the high and low note.
 2. **Hear it as a song.** Intone composes the melody: stressed syllables on the high note for one beat, unstressed syllables a little shorter on the low note a minor third below, and the last syllable held. The guide voice sings it on a vowel sound (or hums it, in step 1) at the person's own comfortable pitch, which they can find by humming one note for three seconds. A large pad pulses once per syllable.
 3. **Sing and tap.** The person sings and taps the pad, or the space bar, once per syllable. Six support steps follow the MIT hierarchy: hum and tap, sing together, sing together while the guide fades out halfway, listen then sing, listen then wait three seconds then sing, and answer a spoken question with the phrase.
 4. **See your voice.** While the person sings, their pitch is drawn live as a colored line over the two-note melody. When the attempt ends, the whole recording is analyzed on the device and the line is aligned syllable by syllable, taps appear as dots, and each note is outlined green or amber. Three plain meters (Melody, Beat, Together) and one specific tip follow, for example *Keep "cof" up on the high note, level with "want".* If the voice was too quiet to follow, it says "I couldn't hear" instead of making up a score.
@@ -26,7 +26,7 @@ Intone is a practice studio for MIT that runs in the browser.
 Melody feedback is about shape, not perfect pitch: for each pair of neighbouring syllables, did the voice go up, down or stay level where the melody does? Everything is measured relative to the person's own voice, so any key and any octave counts. Rhythm is scored separately, and the therapist can switch melody feedback off, because research suggests rhythm does much of the work in MIT.
 
 ## How we built it
-- **Next.js (App Router, TypeScript) and Tailwind.** The `/api/compose` route holds the 135,000-entry CMU dictionary on the server, so the browser never downloads it. Everything else runs in the browser.
+- **Next.js (App Router, TypeScript) and Tailwind.** The `/api/compose` handler looks words up in the 135,000-entry CMU dictionary. The live site is a static build on GitHub Pages that runs the API handlers in the browser, loading the dictionary only when a phrase needs composing.
 - **Syllables and stress** (`lib/syllables.ts`): ARPAbet stress digits from the dictionary, a function-word list for phrase-level stress, a spelling-based syllable counter and splitter for unknown words and for showing written syllables ("cof-fee", "Ma-ri-a"), and caregiver overrides.
 - **Composition** (`lib/compose.ts`): two pitches three semitones apart, beat lengths from stress, final lengthening, and three paces.
 - **Guide voice** (`lib/audio.ts`): Web Audio oscillators through formant filters for a sung "ah", a softer filtered tone for humming, gentle vibrato, and a tick on each syllable. Step 6 speaks the question with the browser's built-in speech synthesis.
@@ -63,7 +63,7 @@ Intone is a free browser studio for practicing Melodic Intonation Therapy (MIT) 
 Therapeutic and adaptive uses of art: music as a path back to speech.
 
 # Built with
-Next.js, React, TypeScript, Tailwind CSS, Web Audio API, Web Speech API (speech synthesis), MediaDevices getUserMedia, YIN pitch estimation, CMU Pronouncing Dictionary, Vitest, Playwright, Vercel
+Next.js, React, TypeScript, Tailwind CSS, Web Audio API, Web Speech API (speech synthesis), MediaDevices getUserMedia, YIN pitch estimation, CMU Pronouncing Dictionary, Vitest, Playwright, GitHub Pages
 
 # References
 1. NIDCD. Aphasia. https://www.nidcd.nih.gov/health/aphasia
@@ -76,4 +76,4 @@ Next.js, React, TypeScript, Tailwind CSS, Web Audio API, Web Speech API (speech 
 
 # Links
 - GitHub: https://github.com/boandme/innovart2027-project
-- Website: PENDING_DEPLOY
+- Website: https://boandme.github.io/innovart2027-project/

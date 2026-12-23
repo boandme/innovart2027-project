@@ -1,4 +1,5 @@
 "use client";
+import { BASE_PATH } from "@/lib/api-client";
 import { useEffect, useMemo, useState } from "react";
 import { encodePlan, DEFAULT_SETTINGS, type Phrase } from "@/lib/store";
 import { STEPS, type StepId } from "@/lib/steps";
@@ -19,7 +20,7 @@ export default function Setup() {
   const [pitch, setPitch] = useState(true);
   const [copied, setCopied] = useState(false);
   const [origin, setOrigin] = useState("");
-  useEffect(() => setOrigin(window.location.origin), []);
+  useEffect(() => setOrigin(window.location.origin + BASE_PATH), []);
 
   const phrases: Phrase[] = useMemo(() => text.split("\n").map((l) => l.trim()).filter(Boolean).slice(0, 30).map((l, i) => {
     const [t, q] = l.split("|").map((x) => x.trim());
@@ -29,7 +30,7 @@ export default function Setup() {
   const link = useMemo(() => {
     if (!origin || !phrases.length) return "";
     const code = encodePlan({ name: name.trim() || undefined, phrases, settings: { step, sps, base, pitchFeedback: pitch } });
-    return `${origin}/studio?plan=${code}`;
+    return `${origin}/studio/?plan=${code}`;
   }, [origin, phrases, name, step, sps, base, pitch]);
 
   return (
