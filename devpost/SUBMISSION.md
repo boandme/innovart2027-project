@@ -75,5 +75,5 @@ Next.js, React, TypeScript, Tailwind CSS, Web Audio API, Web Speech API (speech 
 7. The CMU Pronouncing Dictionary, Carnegie Mellon University. https://github.com/cmusphinx/cmudict
 
 # Links
-- GitHub: https://github.com/boandme/innovart2027-project
-- Website: https://boandme.github.io/innovart2027-project/
+- GitHub: https://github.com/boandme/intone
+- Website: https://boandme.github.io/intone/

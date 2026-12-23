@@ -1,6 +1,6 @@
 # Intone
 
-**Live site: https://boandme.github.io/innovart2027-project/**
+**Live site: https://boandme.github.io/intone/**
 
 A home practice studio for Melodic Intonation Therapy (MIT). A caregiver or speech-language pathologist types the
 phrases that matter to someone with non-fluent aphasia; Intone composes each one as a two-note MIT melody from its
