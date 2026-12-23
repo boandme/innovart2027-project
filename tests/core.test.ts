@@ -3,7 +3,7 @@ import { dictionary } from "cmu-pronouncing-dictionary";
 import { analyzePhrase, splitWritten, spellingSyllableCount, stressPattern, tokenize } from "@/lib/syllables";
 import { compose, MINOR_THIRD } from "@/lib/compose";
 import { yin, track, voicedMask } from "@/lib/pitch";
-import { nuclei } from "@/lib/onsets";
+import { nuclei, mergeExtra } from "@/lib/onsets";
 import { scoreAttempt, foldOctaves } from "@/lib/score";
 import { synthAttempt } from "@/lib/synth";
 
@@ -66,6 +66,14 @@ describe("pitch", () => {
   });
 });
 
+describe("nuclei merging", () => {
+  it("merges shallow wobbles but keeps real syllable breaks", () => {
+    const n = [{ t: 1, db: -20, dip: Infinity }, { t: 2, db: -21, dip: 12 }, { t: 2.4, db: -22, dip: 3 }, { t: 3, db: -20, dip: 20 }];
+    expect(mergeExtra(n, 3).map((x) => x.t)).toEqual([1, 2, 3]);
+    expect(mergeExtra(n, 2).map((x) => x.t)).toEqual([1, 2, 3]);
+  });
+});
+
 describe("full attempt", () => {
   const score = compose(analyzePhrase("I want a cup of coffee", D).syllables, 1);
   it("counts syllable nuclei in a sung phrase", () => {
@@ -92,6 +100,14 @@ describe("full attempt", () => {
   it("calls a monotone attempt off-melody", () => {
     const a = synthAttempt(score, { base: 150, flat: true });
     expect(scoreAttempt(a.samples, a.sr, score, 150, a.taps).melody!).toBeLessThan(0.5);
+  });
+  it("survives short audio dropouts inside notes", () => {
+    const a = synthAttempt(score, { base: 150 });
+    const R = (() => { let s = 5; return () => ((s = (s * 16807) % 2147483647) / 2147483647); })();
+    for (let k = 0; k < 40; k++) { const at = Math.floor(R() * a.samples.length); a.samples.fill(0, at, at + Math.floor(a.sr * 0.02)); }
+    const r = scoreAttempt(a.samples, a.sr, score, 150, a.taps);
+    expect(r.alignment).toBe("nuclei");
+    expect(r.melody).toBe(1);
   });
   it("is tempo-free: a slow attempt keeps a good beat", () => {
     const a = synthAttempt(score, { base: 150, stretch: 1.6 });

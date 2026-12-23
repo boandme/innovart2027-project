@@ -3,7 +3,7 @@
 import type { Note, Score } from "./compose";
 import { semitones } from "./compose";
 import { median, track, voicedMask, type Frame } from "./pitch";
-import { nuclei } from "./onsets";
+import { nucleiDetailed, mergeExtra } from "./onsets";
 
 export type SylResult = { i: number; text: string; high: boolean; st: number | null; heard: boolean };
 export type Transition = { from: number; to: number; want: "up" | "down" | "same"; got: "up" | "down" | "same" | "unknown"; ok: boolean | null };
@@ -56,7 +56,7 @@ export function scoreFrames(raw: Frame[], score: Score, base: number, taps: numb
   const notes = score.notes;
   const N = notes.length;
   const tips: string[] = [];
-  const nuc = nuclei(raw, voiced);
+  const nuc = mergeExtra(nucleiDetailed(raw, voiced), N).map((n) => n.t);
   const span: [number, number] | null = vIdx.length >= 5 ? [raw[vIdx[0]].t, raw[vIdx[vIdx.length - 1]].t] : null;
 
   // syllable windows
@@ -137,7 +137,7 @@ export function scoreFrames(raw: Frame[], score: Score, base: number, taps: numb
         if (bad) {
           const target = notes[bad.to].text;
           tips.push(bad.want === "same"
-            ? `“${notes[bad.from].text}” and “${target}” sit on the same note; try keeping them level.`
+            ? `Keep “${target}” ${notes[bad.to].high ? "up on the high note" : "down on the low note"}, level with “${notes[bad.from].text}”.`
             : `On “${target}” the melody steps ${bad.want}. ${bad.want === "up" ? "Lift" : "Let"} your voice ${bad.want === "up" ? "a little higher" : "drop back down"}.`);
         } else if (step !== null && step < 1.5) tips.push("The shape is right; let the high note be a little higher.");
       }
