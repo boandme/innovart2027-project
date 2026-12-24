@@ -309,10 +309,10 @@ export default function Studio() {
         <aside className="order-2 space-y-5 lg:order-1" aria-label="Phrases and settings">
           <section className="card p-4">
             <h2 className="text-lg font-semibold">{st.name ? `${st.name}'s phrases` : "Phrases"}</h2>
-            <ul className="mt-3 space-y-1" role="listbox" aria-label="Choose a phrase">
+            <ul className="mt-3 space-y-1" aria-label="Choose a phrase">
               {st.phrases.map((p) => (
                 <li key={p.id} className="flex items-center gap-1">
-                  <button role="option" aria-selected={p.id === phrase?.id} disabled={busy}
+                  <button aria-pressed={p.id === phrase?.id} disabled={busy}
                     onClick={() => { setPhraseId(p.id); setResult(null); }}
                     className={`flex-1 rounded-lg px-3 py-2 text-left text-[15px] ${p.id === phrase?.id ? "bg-brand text-white" : "hover:bg-brand-soft"}`}>
                     {p.text}

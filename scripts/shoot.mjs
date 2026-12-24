@@ -19,7 +19,7 @@ async function session(wav, fn, viewport = { width: 1500, height: 1000 }) {
   await browser.close();
 }
 async function pick(page, phrase) {
-  const opt = page.getByRole("option", { name: phrase, exact: true });
+  const opt = page.getByRole("button", { name: phrase, exact: true });
   if (!(await opt.count())) { await page.fill("#newp", phrase); await page.getByRole("button", { name: "Add", exact: true }).click(); }
   else await opt.click();
   await page.waitForTimeout(700);
@@ -78,7 +78,7 @@ await session(`${wavDir}/gm.wav`, async (page) => {
 await session(`${wavDir}/gm.wav`, async (page) => {
   await page.goto(`${URL}/studio`);
   await page.waitForTimeout(800);
-  await page.getByRole("option", { name: "Good morning, Maria", exact: true }).click();
+  await page.getByRole("button", { name: "Good morning, Maria", exact: true }).click();
   await page.waitForTimeout(600);
   await page.getByRole("button", { name: "See an example attempt" }).click();
   await page.waitForTimeout(800);
