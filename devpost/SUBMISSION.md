@@ -40,6 +40,7 @@ Melody feedback is about shape, not perfect pitch: for each pair of neighbouring
 - **Phrase stress versus word stress.** The dictionary gives "my" and "I" a primary stress, but in "Call my daughter" they're sung low. A function-word list fixed most phrases. For the rest, I chose to let a person tap a syllable rather than pretend a rule is perfect.
 - **Judging singing without demanding pitch.** People with aphasia aren't trained singers, and many voices after a stroke are hoarse or quiet. Scoring absolute notes would punish almost everyone. Judging the direction of each step relative to the person's own voice, with a one-semitone threshold, is forgiving and still catches the mistake that matters: a stressed syllable that doesn't rise.
 - **The guide leaking into the microphone.** In the sing-together steps the microphone can hear the guide. I ask for the browser's echo cancellation and suggest headphones, and I say so on the page rather than hiding it.
+- **Small screens.** Many people practise on a phone or tablet. On a phone the melody drawing shrank with the screen and the syllables became about 12 pixels tall. The studio now redraws the melody taller on narrow screens, with syllables about twice that size.
 
 ## Accomplishments that we're proud of
 - Any phrase, including a grandchild's name, becomes an MIT melody, and the person can correct where the high notes go.

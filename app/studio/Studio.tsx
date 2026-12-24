@@ -6,6 +6,19 @@ import Link from "next/link";
 import type { Score } from "@/lib/compose";
 import type { Syllable, WordInfo } from "@/lib/syllables";
 import { STEPS, stepById, type StepId } from "@/lib/steps";
+
+/** True on phone-width screens, where the ribbon needs a taller drawing and bigger syllables to stay readable. */
+function useNarrow(max = 640) {
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const m = window.matchMedia(`(max-width: ${max}px)`);
+    const on = () => setNarrow(m.matches);
+    on();
+    m.addEventListener("change", on);
+    return () => m.removeEventListener("change", on);
+  }, [max]);
+  return narrow;
+}
 import { load, save, uid, decodePlan, type State, type Phrase } from "@/lib/store";
 import { audio, getMic, playGuide, record, speak, tick, type Recorder } from "@/lib/audio";
 import { scoreAttempt, type Attempt } from "@/lib/score";
@@ -48,6 +61,7 @@ export default function Studio() {
   const timers = useRef<number[]>([]);
   const runRef = useRef(0);
   const padRef = useRef<HTMLButtonElement>(null);
+  const narrow = useNarrow();
   const liveRef = useRef<RibbonPoint[]>([]);
   const [live, setLive] = useState<RibbonPoint[]>([]);
 
@@ -377,7 +391,7 @@ export default function Studio() {
 
             <div className="mt-5 rounded-2xl bg-paper p-2 sm:p-4">
               {composed ? (
-                <Ribbon notes={composed.score.notes} total={composed.score.total} interval={composed.score.interval} active={active} playhead={playhead} height={260} labelSize={composed.score.notes.length > 9 ? 24 : 32}
+                <Ribbon notes={composed.score.notes} total={composed.score.total} interval={composed.score.interval} active={active} playhead={playhead} height={narrow ? 460 : 260} labelSize={narrow ? (composed.score.notes.length > 6 ? 44 : 62) : composed.score.notes.length > 9 ? 24 : 32}
                   points={phase === "result" ? result?.points : phase === "record" ? live : undefined} taps={phase === "result" ? result?.taps : undefined}
                   statuses={phase === "result" && result ? composed.score.notes.map((_, k) => {
                     const tr = result.attempt.transitions.find((t) => t.to === k);

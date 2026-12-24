@@ -46,7 +46,7 @@ export function Ribbon({ notes, total, interval = 3, points, taps, active = -1, 
             <rect x={x(n.start) + 3} y={y(st) - barH / 2} width={Math.max(6, x(n.start + n.dur) - x(n.start) - 6)} height={barH} rx={barH / 2}
               fill={fill} stroke={ok === true ? "#15803d" : ok === false ? "#b45309" : "none"} strokeWidth={ok === null || ok === undefined ? 0 : 3} />
             {labels && (
-              <text x={(x(n.start) + x(n.start + n.dur)) / 2} y={H - 12} textAnchor="middle" fontSize={fs}
+              <text x={(x(n.start) + x(n.start + n.dur)) / 2} y={H - Math.max(12, fs * 0.32)} textAnchor="middle" fontSize={fs}
                 fontWeight={n.high ? 700 : 500} fill={k === active ? "#0b5a54" : "#1b2430"} style={{ fontFamily: "var(--font-sans)" }}>
                 {n.text}
               </text>

@@ -8,4 +8,4 @@
 6. **06-songbook.png**: The songbook keeps each phrase as a drawn song with the furthest support step reached, plus a practice log to print for the therapist.
 7. **07-therapist-plan.png**: A speech-language pathologist writes the phrases, questions, starting step and pace, and sends them home as a single link. Nothing is stored on a server.
 8. **08-how-it-works.png**: How it works, its limits stated plainly, and every source.
-9. **09-mobile.png**: The studio on a phone, with a large tap target.
+9. **09-mobile.png**: The studio on a phone: the melody is redrawn taller with large syllables, next to a large tap target.
