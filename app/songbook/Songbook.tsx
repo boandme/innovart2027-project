@@ -8,6 +8,7 @@ import type { Note } from "@/lib/compose";
 import { Ribbon } from "@/components/Ribbon";
 import { nextMove } from "@/lib/next";
 import { noteName } from "@/lib/notes";
+import { decodeLog, encodeLog, type SharedLog } from "@/lib/sharelog";
 
 const pct = (v: number | null) => (v === null ? "–" : `${Math.round(v * 100)}%`);
 
@@ -15,7 +16,19 @@ const pct = (v: number | null) => (v === null ? "–" : `${Math.round(v * 100)}%
 export default function Songbook() {
   const [st, setSt] = useState<State | null>(null);
   const [scores, setScores] = useState<Record<string, { notes: Note[]; total: number }>>({});
-  useEffect(() => { setSt(load()); }, []);
+  const [shared, setShared] = useState<SharedLog | "bad" | null>(null);
+  const [linkNote, setLinkNote] = useState("");
+  useEffect(() => {
+    setSt(load());
+    const code = new URLSearchParams(window.location.search).get("log");
+    if (code) setShared(decodeLog(code) ?? "bad");
+  }, []);
+  const copyLink = async () => {
+    if (!st) return;
+    const url = `${window.location.origin}${window.location.pathname}?log=${encodeLog(st.attempts, st.settings, st.name, new Date())}`;
+    try { await navigator.clipboard.writeText(url); setLinkNote("Link copied. Paste it into an email or message to your therapist. The log is inside the link itself; nothing is stored on a server."); }
+    catch { setLinkNote(`Copy this link for your therapist: ${url}`); }
+  };
 
   const byPhrase = useMemo(() => {
     const m = new Map<string, SavedAttempt[]>();
@@ -33,6 +46,7 @@ export default function Songbook() {
   }, [st, byPhrase]);
 
   if (!st) return <div className="mx-auto max-w-6xl px-4 py-16 text-muted">Loading…</div>;
+  if (shared) return <SharedView log={shared} />;
   const days = new Set(st.attempts.map((a) => a.at.slice(0, 10))).size;
   const practiced = st.phrases.filter((p) => byPhrase.has(p.id));
   const pace = st.settings.sps <= 0.7 ? "slow" : st.settings.sps >= 1.4 ? "quicker" : "steady";
@@ -47,10 +61,12 @@ export default function Songbook() {
         </div>
         <div className="no-print flex gap-2">
           <button className="btn btn-ghost" onClick={() => window.print()} disabled={!st.attempts.length}>Print summary for my therapist</button>
+          <button className="btn btn-ghost" onClick={() => void copyLink()} disabled={!st.attempts.some((a) => !a.example)}>Copy a link for my therapist</button>
           {st.attempts.length > 0 && <button className="btn btn-ghost" onClick={() => { if (confirm("Delete all saved attempts on this device?")) { const n = { ...st, attempts: [] }; save(n); setSt(n); } }}>Clear history</button>}
         </div>
       </div>
 
+      {linkNote && <p role="status" className="no-print mt-3 break-all text-[15px]">{linkNote}</p>}
       {st.attempts.length === 0 ? (
         <div className="card mt-8 pt-8">
           <p className="text-xl">No songs yet.</p>
@@ -91,6 +107,47 @@ export default function Songbook() {
           </section>
         </>
       )}
+    </div>
+  );
+}
+
+/** What the therapist sees when they open the link: the shared log only, nothing from their own browser. */
+function SharedView({ log }: { log: SharedLog | "bad" }) {
+  if (log === "bad") return <div className="mx-auto max-w-6xl px-4 py-16"><h1 className="text-3xl font-semibold">That practice log link could not be read.</h1><p className="mt-2 text-muted">Ask for the link to be copied again from the songbook.</p></div>;
+  const phrases = [...new Set(log.rows.map((r) => r.text))];
+  const days = new Set(log.rows.map((r) => r.at.slice(0, 10))).size;
+  const when = (iso: string) => new Date(iso + (iso.length === 16 ? ":00Z" : "")).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-8">
+      <h1 className="text-4xl font-semibold sm:text-5xl">{log.name ? `${log.name}'s practice log` : "Shared practice log"}</h1>
+      <p className="mt-1 text-muted tabular">Sent {log.made ? new Date(log.made + "T12:00:00Z").toLocaleDateString([], { year: "numeric", month: "long", day: "numeric" }) : "recently"} · {log.rows.length} attempt{log.rows.length === 1 ? "" : "s"} · {phrases.length} phrase{phrases.length === 1 ? "" : "s"} · {days} practice day{days === 1 ? "" : "s"} · {log.pace <= 0.7 ? "slow" : log.pace >= 1.4 ? "quicker" : "steady"} pace · melody feedback {log.pitchFeedback ? "on" : "off"}</p>
+      <p className="mt-2 max-w-3xl text-[15px] text-muted">This page shows only what is inside the link: summary numbers for each attempt, no recordings. It is not saved in this browser.</p>
+      <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        {phrases.map((t) => {
+          const list = log.rows.filter((r) => r.text === t);
+          const furthest = Math.max(...list.map((r) => stepById(r.step).n));
+          const best = (k: "melody" | "beat") => { const v = list.map((r) => r[k]).filter((x): x is number => x !== null); return v.length ? Math.max(...v) : null; };
+          return (
+            <article key={t} className="card pt-3">
+              <h2 className="text-2xl font-semibold">{t}</h2>
+              <p className="text-[15px] text-muted tabular">Furthest step {furthest} · {list.length} attempt{list.length === 1 ? "" : "s"} · best melody {pct(best("melody"))}, beat {pct(best("beat"))}</p>
+            </article>
+          );
+        })}
+      </div>
+      <section className="card mt-8 overflow-x-auto pt-4" tabIndex={0} aria-label="Shared practice log">
+        <h2 className="text-2xl font-semibold">Practice log</h2>
+        <table className="mt-3 w-full min-w-[560px] text-left text-sm tabular">
+          <caption className="sr-only">Every shared attempt, newest first</caption>
+          <thead><tr className="border-b border-line text-muted"><th className="py-2 pr-3 font-semibold">When</th><th className="pr-3 font-semibold">Phrase</th><th className="pr-3 font-semibold">Step</th><th className="pr-3 font-semibold">Melody</th><th className="pr-3 font-semibold">Low→high</th><th className="pr-3 font-semibold">Beat</th><th className="font-semibold">Together</th></tr></thead>
+          <tbody>
+            {[...log.rows].reverse().map((r, i) => (
+              <tr key={i} className="border-b border-line/60"><td className="py-1.5 pr-3">{when(r.at)}</td><td className="pr-3">{r.text}</td><td className="pr-3">{stepById(r.step).n} · {stepById(r.step).name}</td><td className="pr-3">{pct(r.melody)}</td><td className="pr-3">{r.semis === null ? "–" : `${r.semis.toFixed(1)} st`}</td><td className="pr-3">{pct(r.beat)}</td><td>{pct(r.together)}</td></tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="mt-3 text-xs text-muted">Melody: share of steps between syllables that went the right way. Low→high: sung distance between low and high notes in semitones; the guide uses 3. Beat: evenness of taps. Practice data, not a clinical measure.</p>
+      </section>
     </div>
   );
 }

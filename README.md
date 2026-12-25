@@ -24,6 +24,7 @@ npm test
 - `lib/compose.ts`: MIT melody (minor third, stressed high, final lengthening)
 - `lib/pitch.ts`: YIN f0 tracker; `lib/onsets.ts`: syllable nuclei; `lib/score.ts`: melody, beat, together, tips; `lib/next.ts`: the suggested next move
 - `app/api/compose`: composer (`POST { text, sps, high? }`)
+- `lib/sharelog.ts`: the practice log as a link for the therapist (summary numbers only, inside the link, nothing stored on a server)
 - `lib/example.ts`: the two example attempts (on target, and with the last high syllable sung low) for trying the feedback without a microphone
 - Audio is analyzed in the browser and never uploaded. Practice history stays in localStorage.
 - Hosted on GitHub Pages: every push to `main` builds the static site, where the API handlers (`route.api.ts`) run in the browser. No environment variables.
