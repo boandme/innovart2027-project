@@ -37,6 +37,9 @@ export default function How() {
       </ol>
       <p className="mt-3">The test suite checks the tracker on pure tones from 82 to 349 Hz, and checks the scorer on synthesized attempts: correct ones at three voice ranges and an octave up score fully; a syllable on the wrong note is named in the first tip; a monotone attempt fails the melody; a slow attempt keeps its beat; silence reports “I couldn&apos;t hear”.</p>
 
+      <h2 className="mt-8 text-2xl font-semibold">What next, after each attempt</h2>
+      <p className="mt-2">One suggestion follows every attempt, with a button that does it. When the beat was steady (85% or more) and, with melody feedback on, the melody was too, it suggests the next support step. When both were weak (under 50%), it first suggests the slow pace, then going back one step. Otherwise it suggests staying on the step. It never goes below step 1, and it ignores melody when melody feedback is off. These thresholds are practice guidance chosen for this app, not clinical criteria; the therapist&apos;s plan comes first.</p>
+
       <h2 className="mt-8 text-2xl font-semibold">Limits, plainly</h2>
       <ul className="mt-2 list-disc space-y-2 pl-5">
         <li>The evidence for MIT is promising but mixed. Zumbansen et al. note that rhythm appears crucial for the immediate benefit of intoned speech; that is why rhythm is scored on its own and melody feedback can be turned off.</li>
