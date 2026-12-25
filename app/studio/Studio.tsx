@@ -23,6 +23,7 @@ import { load, save, uid, decodePlan, restorePhrase, type State, type Phrase } f
 import { audio, getMic, playGuide, record, speak, tick, type Recorder } from "@/lib/audio";
 import { scoreAttempt, type Attempt } from "@/lib/score";
 import { ribbonPoints, mapTaps, type RibbonPoint } from "@/lib/ribbon";
+import { exampleOptions } from "@/lib/example";
 import { synthAttempt } from "@/lib/synth";
 import { track, voicedMask, median, downsample, yin } from "@/lib/pitch";
 import { semitones } from "@/lib/compose";
@@ -241,10 +242,13 @@ export default function Studio() {
 
   const stopNow = () => { if (phase === "record") finish(); else { clearTimers(); runRef.current++; recRef.current?.close(); recRef.current = null; setPhase("idle"); setActive(-1); setPlayhead(null); } };
 
-  const exampleAttempt = () => {
+  const [exampleMistake, setExampleMistake] = useState<string | null>(null);
+  const exampleAttempt = (mistake = false) => {
     if (!composed || !st) return;
     clearTimers(); runRef.current++;
-    const a = synthAttempt(composed.score, { base: st.settings.base * 0.97, stretch: 1.15, stepSemis: 2.6, seed: composed.score.notes.length * 13 + 5, noise: 0.004 });
+    const ex = exampleOptions(composed.score, st.settings.base, mistake);
+    setExampleMistake(ex.wrong);
+    const a = synthAttempt(composed.score, ex.options);
     finish(true, a);
   };
 
@@ -367,6 +371,15 @@ export default function Studio() {
               {!busy && phrase && <button className="btn btn-ghost" onClick={() => void speak(phrase.text)}>Hear the words spoken</button>}
             </div>
             {step.together && phase === "idle" && <p className="mt-3 text-[15px] text-muted">Headphones help in the sing-together steps, so the microphone hears your voice and not the guide.</p>}
+            {phase === "idle" && composed && (
+              <p className="mt-2 text-[15px] text-muted">
+                No microphone, or just looking?{" "}
+                <button type="button" className="inline-block min-h-11 py-2 font-semibold text-ink underline underline-offset-4 hover:decoration-2" onClick={() => exampleAttempt(false)}>See an example attempt</button>
+                {" "}or{" "}
+                <button type="button" className="inline-block min-h-11 py-2 font-semibold text-ink underline underline-offset-4 hover:decoration-2" onClick={() => exampleAttempt(true)}>one with a mistake</button>
+                {" "}of this phrase, sung by a synthesized voice.
+              </p>
+            )}
           </div>
           <button type="button" ref={padRef} onPointerDown={(e) => { e.preventDefault(); onTap(); }} disabled={phase !== "record"}
             className={`relative mx-auto flex h-36 w-36 touch-manipulation flex-col items-center justify-center rounded-full border-4 text-xl font-semibold ${phase === "record" ? "border-good bg-good-soft text-good" : "border-line bg-white text-muted"}`}>
@@ -393,7 +406,7 @@ export default function Studio() {
 
       {phase === "result" && result && (
         <section className="mt-8 space-y-5" aria-label="How it went">
-          {result.example && <p className="bg-low-soft px-4 py-3 text-[15px] text-low">This is an example attempt made with a synthesized voice, so you can see the feedback without a microphone. It is not saved.</p>}
+          {result.example && <p className="bg-low-soft px-4 py-3 text-[15px] text-low">This is an example attempt made with a synthesized voice{exampleMistake ? `, which sang "${exampleMistake}" on the low note instead of the high one` : ""}, so you can see the feedback without a microphone. It is not saved.</p>}
           <div className="grid gap-6 sm:grid-cols-3">
             <Meter name="Melody" value={result.attempt.melody} hint={!settings.pitchFeedback ? "Melody feedback is off." : result.attempt.step !== null ? `Your step from low to high: ${Math.abs(result.attempt.step) < 0.05 ? "0.0" : result.attempt.step.toFixed(1)} semitones (guide: 3).` : "Steps up and down on the right syllables."} />
             <Meter name="Beat" value={result.attempt.beat} hint={result.attempt.tempo ? `Even taps, at your own speed${result.attempt.tempo > 1.25 ? " (slower than the guide, which is fine)" : ""}.` : "Tap once per syllable."} />
@@ -515,7 +528,7 @@ export default function Studio() {
                 onChange={(e) => update((s) => ({ ...s, settings: { ...s.settings, pitchFeedback: e.target.checked } }))} />
               <span><strong>Melody feedback</strong><br /><span className="text-[15px] text-muted">Turn off for rhythm-only practice if your therapist prefers it.</span></span>
             </label>
-            {!busy && <button className="btn btn-ghost" onClick={exampleAttempt} disabled={!composed}>See an example attempt</button>}
+            {!busy && <button className="btn btn-ghost" onClick={() => exampleAttempt(false)} disabled={!composed}>See an example attempt</button>}
           </div>
         </details>
       </div>
