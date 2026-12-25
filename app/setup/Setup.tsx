@@ -41,11 +41,11 @@ export default function Setup() {
         <section className="card space-y-4 p-5">
           <div>
             <label htmlFor="nm" className="text-sm font-semibold">First name or nickname (optional)</label>
-            <input id="nm" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} className="mt-1 w-full rounded-lg border border-line px-3 py-2" placeholder="e.g. Ana" />
+            <input id="nm" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} className="mt-1 w-full border border-ink px-3 py-2" placeholder="e.g. Ana" />
           </div>
           <div>
             <label htmlFor="ph" className="text-sm font-semibold">Phrases, one per line. Add “| question” for step 6.</label>
-            <textarea id="ph" value={text} onChange={(e) => setText(e.target.value)} rows={8} className="mt-1 w-full rounded-lg border border-line px-3 py-2 font-mono text-sm" />
+            <textarea id="ph" value={text} onChange={(e) => setText(e.target.value)} rows={8} className="mt-1 w-full border border-ink px-3 py-2 font-mono text-sm" />
             <p className="mt-1 text-xs text-muted">{phrases.length} phrase{phrases.length === 1 ? "" : "s"}. Short, high-use phrases first; MIT moves from 2–3 syllables to 5 or more.</p>
           </div>
           <fieldset>
@@ -53,7 +53,7 @@ export default function Setup() {
             <div className="mt-1 grid gap-1 sm:grid-cols-2">
               {STEPS.map((s) => (
                 <label key={s.id} className={`flex cursor-pointer items-start gap-2 rounded-lg border px-3 py-2 text-sm ${step === s.id ? "border-brand bg-brand-soft" : "border-line"}`}>
-                  <input type="radio" name="step" checked={step === s.id} onChange={() => setStep(s.id)} className="mt-0.5 accent-[#0f766e]" />
+                  <input type="radio" name="step" checked={step === s.id} onChange={() => setStep(s.id)} className="mt-0.5 accent-[#16181d]" />
                   <span><strong>{s.n}. {s.name}</strong></span>
                 </label>
               ))}
@@ -62,18 +62,18 @@ export default function Setup() {
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor="pace" className="text-sm font-semibold">Pace</label>
-              <select id="pace" value={sps} onChange={(e) => setSps(Number(e.target.value))} className="mt-1 w-full rounded-lg border border-line px-2 py-2">
+              <select id="pace" value={sps} onChange={(e) => setSps(Number(e.target.value))} className="mt-1 w-full border border-ink px-2 py-2">
                 <option value={0.7}>Slow (0.7 syllables a second)</option><option value={1}>Steady (1 a second)</option><option value={1.4}>Quicker (1.4 a second)</option>
               </select>
             </div>
             <div>
               <label htmlFor="low" className="text-sm font-semibold">Low note</label>
-              <select id="low" value={base} onChange={(e) => setBase(Number(e.target.value))} className="mt-1 w-full rounded-lg border border-line px-2 py-2">
+              <select id="low" value={base} onChange={(e) => setBase(Number(e.target.value))} className="mt-1 w-full border border-ink px-2 py-2">
                 {VOICE_PRESETS.map((v) => <option key={v.base} value={v.base}>{v.label} ({noteName(v.base)})</option>)}
               </select>
             </div>
           </div>
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={pitch} onChange={(e) => setPitch(e.target.checked)} className="accent-[#0f766e]" /> Melody feedback on (off = rhythm-only practice)</label>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={pitch} onChange={(e) => setPitch(e.target.checked)} className="accent-[#16181d]" /> Melody feedback on (off = rhythm-only practice)</label>
         </section>
         <section className="space-y-4">
           <div className="card p-5">
@@ -81,7 +81,7 @@ export default function Setup() {
             {link ? (
               <>
                 <label htmlFor="lnk" className="sr-only">Practice link</label>
-                <textarea id="lnk" readOnly value={link} rows={4} className="mt-2 w-full break-all rounded-lg border border-line bg-paper px-3 py-2 font-mono text-xs" />
+                <textarea id="lnk" readOnly value={link} rows={4} className="mt-2 w-full break-all border border-ink bg-paper px-3 py-2 font-mono text-xs" />
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button className="btn btn-primary" onClick={() => { navigator.clipboard?.writeText(link).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); }); }}>{copied ? "Copied" : "Copy link"}</button>
                   <a className="btn btn-ghost" href={link}>Open it here</a>

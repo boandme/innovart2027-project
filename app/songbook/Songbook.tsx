@@ -6,6 +6,7 @@ import { load, save, type State, type SavedAttempt } from "@/lib/store";
 import { stepById } from "@/lib/steps";
 import type { Note } from "@/lib/compose";
 import { Ribbon } from "@/components/Ribbon";
+import { nextMove } from "@/lib/next";
 
 const pct = (v: number | null) => (v === null ? "–" : `${Math.round(v * 100)}%`);
 
@@ -38,7 +39,7 @@ export default function Songbook() {
     <div className="mx-auto max-w-6xl px-4 py-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-4xl font-semibold">{st.name ? `${st.name}'s songbook` : "Songbook"}</h1>
+          <h1 className="text-4xl font-semibold sm:text-5xl">{st.name ? `${st.name}'s songbook` : "Songbook"}</h1>
           <p className="mt-1 text-muted tabular">{st.attempts.length} attempt{st.attempts.length === 1 ? "" : "s"} · {practiced.length} phrase{practiced.length === 1 ? "" : "s"} · {days} practice day{days === 1 ? "" : "s"}</p>
         </div>
         <div className="no-print flex gap-2">
@@ -48,28 +49,31 @@ export default function Songbook() {
       </div>
 
       {st.attempts.length === 0 ? (
-        <div className="card mt-8 p-8 text-center">
-          <p className="text-xl" style={{ fontFamily: "var(--font-serif)" }}>No songs yet.</p>
+        <div className="card mt-8 pt-8">
+          <p className="text-xl">No songs yet.</p>
           <p className="mt-2 text-muted">Every phrase you practice in the studio is drawn here, with your voice over its melody.</p>
           <Link href="/studio" className="btn btn-primary mt-5">Open the studio</Link>
         </div>
       ) : (
         <>
-          <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-6 grid gap-8 md:grid-cols-2 lg:grid-cols-3">
             {practiced.map((p) => {
               const list = byPhrase.get(p.id)!;
               const best = [...list].sort((a, b) => stepById(b.step).n - stepById(a.step).n || (b.melody ?? 0) + (b.beat ?? 0) - (a.melody ?? 0) - (a.beat ?? 0))[0];
               const sc = scores[p.id];
+              const last = list[list.length - 1];
+              const move = nextMove({ melody: last.melody, beat: last.beat, heardSyllables: last.melody === null && last.beat === null ? 0 : 1 }, last.step, { pitchFeedback: st.settings.pitchFeedback, sps: st.settings.sps });
               return (
-                <article key={p.id} className="card p-3">
+                <article key={p.id} className="card pt-3">
                   {sc ? <Ribbon notes={sc.notes} total={sc.total} points={best.total ? best.ribbon.map((r) => ({ t: (r.t * sc.total) / best.total, st: r.st })) : best.ribbon} height={330} labelSize={44} title={`Best attempt for ${p.text}`} /> : <div className="h-32" />}
-                  <h2 className="px-1 text-xl font-semibold">{p.text}</h2>
-                  <p className="px-1 pb-1 text-sm text-muted tabular">Furthest step {stepById(best.step).n} · {list.length} attempt{list.length === 1 ? "" : "s"} · best melody {pct(best.melody)}, beat {pct(best.beat)}</p>
+                  <h2 className="px-1 text-2xl font-semibold">{p.text}</h2>
+                  <p className="px-1 text-[15px] text-muted tabular">Furthest step {stepById(best.step).n} · {list.length} attempt{list.length === 1 ? "" : "s"} · best melody {pct(best.melody)}, beat {pct(best.beat)}</p>
+                  <p className="px-1 pb-1 text-[15px]"><strong>Suggested next:</strong> {move.text}</p>
                 </article>
               );
             })}
           </div>
-          <section className="card mt-8 overflow-x-auto p-4">
+          <section className="card mt-10 overflow-x-auto pt-4" tabIndex={0} aria-label="Practice log">
             <h2 className="text-2xl font-semibold">Practice log</h2>
             <table className="mt-3 w-full min-w-[560px] text-left text-sm tabular">
               <caption className="sr-only">Every saved attempt, newest first</caption>

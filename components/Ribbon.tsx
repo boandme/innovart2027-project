@@ -29,25 +29,24 @@ export function Ribbon({ notes, total, interval = 3, points, taps, active = -1, 
   const aria = title ?? `Melody for ${notes.map((n) => n.text).join(" ")}: ${notes.map((n) => (n.high ? "high" : "low")).join(", ")}`;
   return (
     <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={aria} className="w-full h-auto select-none">
-      <defs>
-        <linearGradient id="voiceGrad" x1="0" x2="1">
-          <stop offset="0" stopColor="#7c3aed" /><stop offset="0.55" stopColor="#c026d3" /><stop offset="1" stopColor="#e11d48" />
-        </linearGradient>
-      </defs>
-      {/* lanes */}
-      <line x1={PAD_X} x2={W - PAD_X} y1={y(interval)} y2={y(interval)} stroke="#f3c7bb" strokeDasharray="4 6" />
-      <line x1={PAD_X} x2={W - PAD_X} y1={y(0)} y2={y(0)} stroke="#c3d1e4" strokeDasharray="4 6" />
+      {/* a five-line staff behind the melody */}
+      {[0, 1, 2, 3, 4].map((k) => {
+        const yy = y(stMin + 1) + ((y(stMax - 1) - y(stMin + 1)) * k) / 4;
+        return <line key={`s${k}`} x1={PAD_X} x2={W - PAD_X} y1={yy} y2={yy} stroke="#c4c8d0" strokeWidth={1.5} />;
+      })}
+      <line x1={PAD_X} x2={PAD_X} y1={y(stMax - 1)} y2={y(stMin + 1)} stroke="#16181d" strokeWidth={2} />
+      <line x1={W - PAD_X} x2={W - PAD_X} y1={y(stMax - 1)} y2={y(stMin + 1)} stroke="#16181d" strokeWidth={2} />
       {notes.map((n, k) => {
         const st = n.high ? interval : 0;
         const ok = statuses?.[k];
-        const fill = n.high ? (k === active ? "#d9553a" : "#f6c2b4") : (k === active ? "#34547e" : "#c9d6e8");
+        const fill = n.high ? (k === active ? "#a3195b" : "#efb3cf") : (k === active ? "#23408e" : "#b7c4e6");
         return (
           <g key={k}>
             <rect x={x(n.start) + 3} y={y(st) - barH / 2} width={Math.max(6, x(n.start + n.dur) - x(n.start) - 6)} height={barH} rx={barH / 2}
-              fill={fill} stroke={ok === true ? "#15803d" : ok === false ? "#b45309" : "none"} strokeWidth={ok === null || ok === undefined ? 0 : 3} />
+              fill={fill} stroke={ok === true ? "#1b6e3f" : ok === false ? "#8a4b00" : "none"} strokeWidth={ok === null || ok === undefined ? 0 : 3} />
             {labels && (
               <text x={(x(n.start) + x(n.start + n.dur)) / 2} y={H - Math.max(12, fs * 0.32)} textAnchor="middle" fontSize={fs}
-                fontWeight={n.high ? 700 : 500} fill={k === active ? "#0b5a54" : "#1b2430"} style={{ fontFamily: "var(--font-sans)" }}>
+                fontWeight={n.high ? 700 : 400} fill={n.high ? "#a3195b" : "#23408e"} textDecoration={k === active ? "underline" : undefined} style={{ fontFamily: "var(--font-sans)" }}>
                 {n.text}
               </text>
             )}
@@ -55,12 +54,12 @@ export function Ribbon({ notes, total, interval = 3, points, taps, active = -1, 
         );
       })}
       {(taps ?? []).map((t, k) => (
-        <circle key={`t${k}`} cx={x(t)} cy={bottom + 6} r={5} fill="#0f766e" opacity={0.8} />
+        <circle key={`t${k}`} cx={x(t)} cy={bottom + 6} r={7} fill="#1b6e3f" />
       ))}
       {segs.map((d, k) => (
-        <path key={k} d={d} fill="none" stroke="url(#voiceGrad)" strokeWidth={6} strokeLinecap="round" strokeLinejoin="round" opacity={0.92} />
+        <path key={k} d={d} fill="none" stroke="#16181d" strokeWidth={5} strokeLinecap="round" strokeLinejoin="round" />
       ))}
-      {playhead !== null && <line x1={x(playhead)} x2={x(playhead)} y1={top - 6} y2={bottom + 10} stroke="#0f766e" strokeWidth={2} opacity={0.6} />}
+      {playhead !== null && <line x1={x(playhead)} x2={x(playhead)} y1={top - 6} y2={bottom + 10} stroke="#16181d" strokeWidth={2} strokeDasharray="6 5" />}
     </svg>
   );
 }
