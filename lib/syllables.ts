@@ -84,7 +84,13 @@ export function splitWritten(word: string, n: number): string[] {
     if (k <= 1) cut = a;                                   // V-CV / V-V
     else if (k === 2 && DIGRAPHS.includes(lower.slice(a, b))) cut = a; // keep "th" together
     else if (lower.slice(a, a + 2) === "ck" || lower.slice(a, a + 2) === "ng") cut = a + 2;
-    else cut = a + 1;                                      // VC-CV
+    else {
+      // never cut inside "gh", "th", "ch"...: after the last one when letters follow ("daugh-ter", "bath-room",
+      // "birth-day"), before it when it ends the cluster ("kit-chen")
+      let d = -1;
+      for (let j = a; j < b - 1; j++) if (DIGRAPHS.includes(lower.slice(j, j + 2))) d = j;
+      cut = d < 0 ? a + 1 : d + 2 < b ? d + 2 : d;         // VC-CV
+    }
     cuts.push(cut);
   }
   const out: string[] = [];
