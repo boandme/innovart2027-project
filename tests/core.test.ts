@@ -133,3 +133,18 @@ describe("full attempt", () => {
     expect(r.tips.join(" ")).not.toMatch(/melody steps/);
   });
 });
+
+describe("written forms are sung as spoken", () => {
+  const words = (t: string) => analyzePhrase(t, D).words.map((w) => w.text.toLowerCase()).join(" ");
+  it("numbers and clock times become words instead of disappearing", () => {
+    expect(words("I need 2 pills")).toBe("i need two pills");
+    expect(words("See you at 10:30")).toBe("see you at ten thirty");
+    expect(words("Lunch at 1:00")).toBe("lunch at one o'clock");
+    expect(words("Room 112")).toBe("room one hundred twelve");
+  });
+  it("short forms and accents", () => {
+    expect(words("Dr. Smith")).toBe("doctor smith");
+    expect(words("I'm OK")).toBe("i'm okay");
+    expect(analyzePhrase("café", D).words[0].source).toBe("dictionary");
+  });
+});

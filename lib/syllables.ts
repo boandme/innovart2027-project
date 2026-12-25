@@ -99,9 +99,25 @@ export function stressPattern(arpabet: string): Stress[] {
   return arpabet.split(" ").filter((p) => /\d$/.test(p)).map((p) => Number(p.slice(-1)) as Stress);
 }
 
+const ONES = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];
+const TENS = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
+/** Whole numbers up to 9999 as words, so "I need 2 pills" is sung "I need two pills" instead of losing the number. */
+export function numberWords(n: number): string {
+  if (n < 20) return ONES[n];
+  if (n < 100) return TENS[Math.floor(n / 10)] + (n % 10 ? " " + ONES[n % 10] : "");
+  if (n < 1000) return ONES[Math.floor(n / 100)] + " hundred" + (n % 100 ? " " + numberWords(n % 100) : "");
+  return numberWords(Math.floor(n / 1000)) + " thousand" + (n % 1000 ? " " + numberWords(n % 1000) : "");
+}
+/** Spoken forms for written short forms that a dictionary lookup would get wrong. */
+const SPOKEN: Record<string, string> = { dr: "doctor", mr: "mister", mrs: "missus", ok: "okay", tv: "tee vee" };
+
 export function tokenize(text: string): string[] {
   return text
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .replace(/[\u2018\u2019]/g, "'")
+    .replace(/\b(\d{1,2}):(\d{2})\b/g, (_, h, m) => `${numberWords(Number(h))} ${Number(m) === 0 ? "o'clock" : Number(m) < 10 ? "oh " + numberWords(Number(m)) : numberWords(Number(m))}`)
+    .replace(/\b\d{1,4}\b/g, (d) => numberWords(Number(d)))
+    .replace(/\b(Dr|Mr|Mrs|OK|TV)\b\.?/gi, (_, w: string) => SPOKEN[w.toLowerCase()])
     .split(/[\s\-–—/]+/)
     .map((t) => t.replace(/^[^A-Za-z']+|[^A-Za-z']+$/g, ""))
     .filter((t) => /[A-Za-z]/.test(t));
