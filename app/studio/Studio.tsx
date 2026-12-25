@@ -19,7 +19,7 @@ function useNarrow(max = 640) {
   }, [max]);
   return narrow;
 }
-import { load, save, uid, decodePlan, type State, type Phrase } from "@/lib/store";
+import { load, save, uid, decodePlan, restorePhrase, type State, type Phrase } from "@/lib/store";
 import { audio, getMic, playGuide, record, speak, tick, type Recorder } from "@/lib/audio";
 import { scoreAttempt, type Attempt } from "@/lib/score";
 import { ribbonPoints, mapTaps, type RibbonPoint } from "@/lib/ribbon";
@@ -54,6 +54,10 @@ export default function Studio() {
   const [result, setResult] = useState<Result | null>(null);
   const [micErr, setMicErr] = useState<string | null>(null);
   const [newText, setNewText] = useState("");
+  // the last phrase removed, so a slip of the hand can be undone
+  const [removed, setRemoved] = useState<{ phrase: Phrase; index: number } | null>(null);
+  const undoRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => { if (removed) undoRef.current?.focus(); }, [removed]);
   const [calib, setCalib] = useState<string | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const recRef = useRef<Recorder | null>(null);
@@ -296,7 +300,7 @@ export default function Studio() {
     if (!t) return;
     const id = uid();
     update((s) => ({ ...s, phrases: [...s.phrases, { id, text: t.slice(0, 120) }] }));
-    setPhraseId(id); setNewText(""); setResult(null);
+    setPhraseId(id); setNewText(""); setResult(null); setRemoved(null);
   };
 
   const stepIdx = STEPS.findIndex((s) => s.id === step.id);
@@ -421,11 +425,23 @@ export default function Studio() {
                 </button>
                 {st.phrases.length > 1 && (
                   <button aria-label={`Remove ${p.text}`} disabled={busy} className="h-11 w-11 rounded-full text-xl text-muted hover:bg-high-soft hover:text-high"
-                    onClick={() => update((s) => ({ ...s, phrases: s.phrases.filter((x) => x.id !== p.id) }))}>×</button>
+                    onClick={() => { setRemoved({ phrase: p, index: st.phrases.indexOf(p) }); update((s) => ({ ...s, phrases: s.phrases.filter((x) => x.id !== p.id) })); }}>×</button>
                 )}
               </li>
             ))}
           </ul>
+          <div role="status" className="min-h-0">
+            {removed && (
+              <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-lg">
+                <span>Removed &ldquo;{removed.phrase.text}&rdquo;.</span>
+                <button ref={undoRef} type="button" className="btn btn-ghost" onClick={() => {
+                  const { phrase: back, index } = removed;
+                  update((s) => ({ ...s, phrases: restorePhrase(s.phrases, back, index) }));
+                  setRemoved(null);
+                }}>Put it back</button>
+              </p>
+            )}
+          </div>
           <form onSubmit={addPhrase} className="mt-4 flex gap-2">
             <label htmlFor="newp" className="sr-only">New phrase</label>
             <input id="newp" value={newText} onChange={(e) => setNewText(e.target.value)} maxLength={120} placeholder="Add a phrase, e.g. Hi Jamal"

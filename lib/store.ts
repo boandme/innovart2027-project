@@ -53,3 +53,10 @@ export function decodePlan(s: string): Plan | null {
     return p;
   } catch { return null; }
 }
+
+/** Puts a removed phrase back where it was in the list (once: a phrase already in the list is left alone). */
+export function restorePhrase(list: Phrase[], phrase: Phrase, index: number): Phrase[] {
+  if (list.some((p) => p.id === phrase.id)) return list;
+  const at = Math.max(0, Math.min(index, list.length));
+  return [...list.slice(0, at), phrase, ...list.slice(at)];
+}
