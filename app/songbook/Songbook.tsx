@@ -7,6 +7,7 @@ import { stepById } from "@/lib/steps";
 import type { Note } from "@/lib/compose";
 import { Ribbon } from "@/components/Ribbon";
 import { nextMove } from "@/lib/next";
+import { noteName } from "@/lib/notes";
 
 const pct = (v: number | null) => (v === null ? "–" : `${Math.round(v * 100)}%`);
 
@@ -34,12 +35,14 @@ export default function Songbook() {
   if (!st) return <div className="mx-auto max-w-6xl px-4 py-16 text-muted">Loading…</div>;
   const days = new Set(st.attempts.map((a) => a.at.slice(0, 10))).size;
   const practiced = st.phrases.filter((p) => byPhrase.has(p.id));
+  const pace = st.settings.sps <= 0.7 ? "slow" : st.settings.sps >= 1.4 ? "quicker" : "steady";
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-4xl font-semibold sm:text-5xl">{st.name ? `${st.name}'s songbook` : "Songbook"}</h1>
+          <p className="hidden print:block">Printed {new Date().toLocaleDateString([], { year: "numeric", month: "long", day: "numeric" })} for the next speech therapy visit. Studio settings: step {stepById(st.settings.step).n} ({stepById(st.settings.step).name.toLowerCase()}), {pace} pace, low note {noteName(st.settings.base)}, melody feedback {st.settings.pitchFeedback ? "on" : "off"}.</p>
           <p className="mt-1 text-muted tabular">{st.attempts.length} attempt{st.attempts.length === 1 ? "" : "s"} · {practiced.length} phrase{practiced.length === 1 ? "" : "s"} · {days} practice day{days === 1 ? "" : "s"}</p>
         </div>
         <div className="no-print flex gap-2">
