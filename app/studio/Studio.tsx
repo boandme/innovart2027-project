@@ -262,6 +262,10 @@ export default function Studio() {
     return () => window.removeEventListener("keydown", k);
   }, [phase, onTap]);
 
+  // when an attempt ends, the Start/Stop controls are replaced: put focus on the suggestion so keyboard and screen-reader users land there
+  const nextHeadRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { if (phase === "result") nextHeadRef.current?.focus({ preventScroll: true }); }, [phase]);
+
   const calibrate = async () => {
     setCalib(null); setMicErr(null);
     try { if (!streamRef.current) streamRef.current = await getMic(); } catch { setMicErr("The microphone is blocked or missing, so I can't find your note. Pick a voice range instead."); return; }
@@ -371,7 +375,7 @@ export default function Studio() {
 
       {move && (
         <section className="card mt-8 pt-4" aria-labelledby="next-h">
-          <h2 id="next-h" className="text-lg font-semibold text-muted">What next</h2>
+          <h2 id="next-h" ref={nextHeadRef} tabIndex={-1} className="text-lg font-semibold text-muted">What next</h2>
           <p className="mt-1 text-2xl font-semibold">{move.text}</p>
           <div className="mt-3 flex flex-wrap gap-3">
             {move.kind === "advance" && <button className="btn btn-primary" onClick={() => setStep(move.to)}>Go to step {stepById(move.to).n}</button>}
