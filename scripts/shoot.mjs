@@ -80,7 +80,7 @@ await session(`${wavDir}/gm.wav`, async (page) => {
   await page.waitForTimeout(800);
   await page.getByRole("button", { name: "Good morning, Maria", exact: true }).click();
   await page.waitForTimeout(600);
-  await page.getByRole("button", { name: "See an example attempt" }).click();
+  await page.getByRole("button", { name: "See an example attempt" }).first().click();
   await page.waitForTimeout(800);
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: `${outDir}/09-mobile.png` });
