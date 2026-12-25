@@ -44,12 +44,33 @@ export function encodePlan(p: Plan): string {
   const b = btoa(unescape(encodeURIComponent(json)));
   return b.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
+const STEP_IDS: StepId[] = ["hum", "unison", "fade", "repeat", "delayed", "answer"];
+const clamp = (v: unknown, lo: number, hi: number) => (typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : undefined);
+/** A link can carry anything, so only known settings in safe ranges are taken from it (a huge guide volume could hurt). */
+export function cleanSettings(x: unknown): Partial<Settings> {
+  const o = (x && typeof x === "object" ? x : {}) as Record<string, unknown>;
+  const out: Partial<Settings> = {};
+  const base = clamp(o.base, 60, 400); if (base !== undefined) out.base = base;
+  const sps = clamp(o.sps, 0.5, 2); if (sps !== undefined) out.sps = sps;
+  const vol = clamp(o.guideVolume, 0.1, 1); if (vol !== undefined) out.guideVolume = vol;
+  if (typeof o.step === "string" && (STEP_IDS as string[]).includes(o.step)) out.step = o.step as StepId;
+  if (typeof o.pitchFeedback === "boolean") out.pitchFeedback = o.pitchFeedback;
+  return out;
+}
 export function decodePlan(s: string): Plan | null {
   try {
     const b = s.replace(/-/g, "+").replace(/_/g, "/");
     const p = JSON.parse(decodeURIComponent(escape(atob(b)))) as Plan;
     if (!Array.isArray(p.phrases)) return null;
-    p.phrases = p.phrases.filter((x) => typeof x.text === "string" && x.text.trim()).slice(0, 30).map((x, i) => ({ id: x.id || `s${i}`, text: x.text.slice(0, 120), question: x.question?.slice(0, 160), high: x.high }));
+    p.phrases = p.phrases.filter((x) => x && typeof x.text === "string" && x.text.trim()).slice(0, 30).map((x, i) => ({
+      id: typeof x.id === "string" && x.id ? x.id.slice(0, 40) : `s${i}`,
+      text: x.text.slice(0, 120),
+      question: typeof x.question === "string" ? x.question.slice(0, 160) : undefined,
+      high: Array.isArray(x.high) ? x.high.filter((n) => Number.isInteger(n) && n >= 0 && n < 64) : undefined,
+    }));
+    if (!p.phrases.length) return null;
+    p.settings = cleanSettings(p.settings);
+    p.name = typeof p.name === "string" ? p.name.slice(0, 60) : undefined;
     return p;
   } catch { return null; }
 }
