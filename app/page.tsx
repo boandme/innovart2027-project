@@ -22,15 +22,15 @@ export default function Home() {
   const small = ["I want coffee", "Thank you", "Call my daughter"].map((t) => ({ t, ...demo(t) }));
   return (
     <div>
-      <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 pb-10 pt-8 sm:pt-12 lg:grid-cols-[1fr_1.2fr]">
+      <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 pb-10 pt-6 sm:pt-12 lg:grid-cols-[1fr_1.2fr]">
         <div>
           <h1 className="text-5xl font-semibold sm:text-6xl">Sing the words back.</h1>
-          <p className="mt-5 max-w-xl text-xl">
-            For people with non-fluent aphasia after a stroke, the family who practise with them, and their speech therapists.
-            Many people with this kind of aphasia can sing words they cannot say. Intone turns the phrases that matter to someone into
-            two-note songs, the way Melodic Intonation Therapy does, then listens as they sing and tap, and draws their voice over the melody.
+          <p className="mt-4 max-w-xl text-xl sm:mt-5">
+            For people with non-fluent aphasia after a stroke, their families and speech therapists. Many people with this kind
+            of aphasia can sing words they cannot say. Intone turns their own phrases into two-note songs, as in Melodic Intonation
+            Therapy, and draws their voice over the melody as they sing and tap.
           </p>
-          <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-4">
+          <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-4 sm:mt-7">
             <Link href="/studio" className="btn btn-primary !min-h-14 px-8 text-xl">Open the studio</Link>
             <Link href="/setup" className="text-lg font-semibold underline underline-offset-4 hover:decoration-2">I&apos;m a speech therapist</Link>
           </div>
