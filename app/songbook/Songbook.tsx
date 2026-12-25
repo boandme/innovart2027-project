@@ -62,7 +62,7 @@ export default function Songbook() {
               const best = [...list].sort((a, b) => stepById(b.step).n - stepById(a.step).n || (b.melody ?? 0) + (b.beat ?? 0) - (a.melody ?? 0) - (a.beat ?? 0))[0];
               const sc = scores[p.id];
               const last = list[list.length - 1];
-              const move = nextMove({ melody: last.melody, beat: last.beat, heardSyllables: last.melody === null && last.beat === null ? 0 : 1 }, last.step, { pitchFeedback: st.settings.pitchFeedback, sps: st.settings.sps });
+              const move = nextMove({ melody: last.melody, beat: last.beat ?? 0, heardSyllables: 1 }, last.step, { pitchFeedback: st.settings.pitchFeedback, sps: st.settings.sps });
               return (
                 <article key={p.id} className="card pt-3">
                   {sc ? <Ribbon notes={sc.notes} total={sc.total} points={best.total ? best.ribbon.map((r) => ({ t: (r.t * sc.total) / best.total, st: r.st })) : best.ribbon} height={330} labelSize={44} title={`Best attempt for ${p.text}`} /> : <div className="h-32" />}
