@@ -13,9 +13,12 @@ const b64 = (s: string) => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, 
 const unb64 = (s: string) => decodeURIComponent(escape(atob(s.replace(/-/g, "+").replace(/_/g, "/"))));
 
 /** The most recent `max` attempts (real ones only, not the built-in examples), newest last. */
+/** The sender's own calendar date, YYYY-MM-DD (not the UTC date, which is tomorrow on an evening in the Americas). */
+const localDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
 export function encodeLog(attempts: SavedAttempt[], settings: Settings, name: string | undefined, now: Date, max = 40): string {
   const rows = attempts.filter((a) => !a.example).slice(-max).map((a) => [a.at.slice(0, 16), a.text.slice(0, 120), STEPS.indexOf(a.step), p(a.melody), p(a.beat), p(a.together), a.stepSemis === null ? -1 : Math.round(a.stepSemis * 10)]);
-  return b64(JSON.stringify({ v: 1, n: name?.slice(0, 60), d: now.toISOString().slice(0, 10), s: settings.sps, f: settings.pitchFeedback, r: rows }));
+  return b64(JSON.stringify({ v: 1, n: name?.slice(0, 60), d: localDay(now), s: settings.sps, f: settings.pitchFeedback, r: rows }));
 }
 
 export function decodeLog(code: string): SharedLog | null {
