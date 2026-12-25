@@ -1,10 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import { Lexend } from "next/font/google";
+import localFont from "next/font/local";
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
 import "./globals.css";
 
-const lexend = Lexend({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-lexend", display: "swap" });
+const lexend = localFont({ src: "./fonts/lexend.woff2", weight: "100 900", variable: "--font-lexend", display: "swap" });
 
 export const metadata: Metadata = {
   title: "Intone: sing the words back",
