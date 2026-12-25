@@ -69,9 +69,13 @@ export function splitWritten(word: string, n: number): string[] {
     g.splice(best, 2, [g[best][0], g[best + 1][1]]);
   }
   // too few groups: split the longest multi-letter vowel group ("maria" -> ma-ri-a)
+  // prefer a pair that is two sounds ("i-a" in Maria, "i-e" in eightieth) over one that is one ("ei", "ou")
+  const HIATUS = /^(ia|io|ie|eo|ea|ua|uo|ue|oe|ui|iu)/;
   while (g.length < n) {
     let best = -1, len = 1;
     g.forEach(([s, e], i) => { if (e - s > len) { len = e - s; best = i; } });
+    const h = g.findIndex(([s, e]) => e - s >= 2 && HIATUS.test(lower.slice(s, e)));
+    if (h >= 0) best = h;
     if (best < 0) break;
     const [s, e] = g[best];
     g.splice(best, 1, [s, s + 1], [s + 1, e]);
@@ -114,6 +118,17 @@ export function numberWords(n: number): string {
   if (n < 1000) return ONES[Math.floor(n / 100)] + " hundred" + (n % 100 ? " " + numberWords(n % 100) : "");
   return numberWords(Math.floor(n / 1000)) + " thousand" + (n % 1000 ? " " + numberWords(n % 1000) : "");
 }
+const ORD: Record<string, string> = { one: "first", two: "second", three: "third", five: "fifth", eight: "eighth", nine: "ninth", twelve: "twelfth" };
+/** "80th" is "eightieth", "21st" "twenty first": the last word of the number becomes its ordinal. */
+export function ordinalWords(n: number): string {
+  const w = numberWords(n).split(" ");
+  const last = w.pop()!;
+  const o = ORD[last] ?? (last.endsWith("y") ? last.slice(0, -1) + "ieth" : last + "th");
+  return [...w, o].join(" ");
+}
+/** "1990s" is "nineteen nineties". */
+const decade = (century: number, tens: number) => `${numberWords(century)} ${TENS[tens].slice(0, -1)}ies`;
+
 /** Spoken forms for written short forms that a dictionary lookup would get wrong. */
 const SPOKEN: Record<string, string> = { dr: "doctor", mr: "mister", mrs: "missus", ok: "okay", tv: "tee vee" };
 
@@ -121,6 +136,13 @@ export function tokenize(text: string): string[] {
   return text
     .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .replace(/[\u2018\u2019]/g, "'")
+    .replace(/\b(\d{1,3}),(\d{3})\b/g, "$1$2")
+    .replace(/\b(1[0-9])([1-9])0'?s\b/g, (_, c, t) => decade(Number(c), Number(t)))
+    .replace(/\b(\d{1,4})(st|nd|rd|th)\b/gi, (_, d) => ordinalWords(Number(d)))
+    .replace(/\$(\d{1,4})\b/g, (_, d) => `${numberWords(Number(d))} ${Number(d) === 1 ? "dollar" : "dollars"}`)
+    .replace(/\b(\d{1,4})\s?%/g, (_, d) => `${numberWords(Number(d))} percent`)
+    .replace(/\b(\d{1,4})\.(\d{1,3})\b/g, (_, a, b: string) => `${numberWords(Number(a))} point ${[...b].map((x) => ONES[Number(x)]).join(" ")}`)
+    .replace(/\b(\d{1,2})(?::(\d{2}))?\s?([ap])\.?m\b\.?/gi, (_, h, m, ap: string) => `${numberWords(Number(h))}${m && Number(m) ? (Number(m) < 10 ? " oh " : " ") + numberWords(Number(m)) : ""} ${ap.toLowerCase() === "a" ? "ay" : "pee"} em`)
     .replace(/\b(\d{1,2}):(\d{2})\b/g, (_, h, m) => `${numberWords(Number(h))} ${Number(m) === 0 ? "o'clock" : Number(m) < 10 ? "oh " + numberWords(Number(m)) : numberWords(Number(m))}`)
     .replace(/\b\d{1,4}\b/g, (d) => numberWords(Number(d)))
     .replace(/\b(Dr|Mr|Mrs|OK|TV)\b\.?/gi, (_, w: string) => SPOKEN[w.toLowerCase()])
