@@ -55,6 +55,7 @@ export default function Studio() {
   const [result, setResult] = useState<Result | null>(null);
   const [micErr, setMicErr] = useState<string | null>(null);
   const [newText, setNewText] = useState("");
+  const [newQ, setNewQ] = useState("");
   // the last phrase removed, so a slip of the hand can be undone
   const [removed, setRemoved] = useState<{ phrase: Phrase; index: number } | null>(null);
   const undoRef = useRef<HTMLButtonElement>(null);
@@ -351,8 +352,17 @@ export default function Studio() {
         </div>
 
         <div className="mt-6 grid items-center gap-6 sm:grid-cols-[1fr_auto]">
-          <div>
+          <div className="min-w-0">
             <div aria-live="polite" className="min-h-14">
+              {phase === "idle" && step.guide === "none" && phrase && !phrase.question && (
+                <form className="mb-3" onSubmit={(e) => { e.preventDefault(); const q = newQ.trim(); if (!q) return; update((s) => ({ ...s, phrases: s.phrases.map((p) => (p.id === phrase.id ? { ...p, question: q.slice(0, 160) } : p)) })); setNewQ(""); }}>
+                  <label htmlFor="newq" className="block text-[15px]">This phrase has no question yet, so the guide asks &ldquo;What would you like to say?&rdquo;. A question it answers works better:</label>
+                  <div className="mt-2 flex gap-2">
+                    <input id="newq" value={newQ} onChange={(e) => setNewQ(e.target.value)} maxLength={160} placeholder="e.g. Who is at the door?" className="min-h-12 min-w-0 flex-1 rounded-full border-2 border-ink bg-white px-5 py-2 text-lg" />
+                    <button className="btn btn-ghost" type="submit">Save</button>
+                  </div>
+                </form>
+              )}
               {phase === "idle" && <p className="text-xl">{step.together ? "Press Start. The guide begins after a short count, and you join in." : step.guide === "none" ? "Press Start to hear the question, then answer with the phrase." : "Press Start to listen. Your turn comes right after."}</p>}
               {phase === "listen" && <p className="text-xl font-semibold">{step.guide === "none" ? "Listen to the question..." : "Listen..."}</p>}
               {phase === "wait" && <p className="text-xl font-semibold">Hold it in your head... {countdown > 0 ? countdown : ""}</p>}
