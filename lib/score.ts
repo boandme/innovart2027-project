@@ -143,7 +143,7 @@ export function scoreFrames(raw: Frame[], score: Score, base: number, taps: numb
       }
     }
     if (beat !== null && beat < 0.6) tips.push("Try to keep the taps evenly spaced, like a slow walk.");
-    if (!tips.length) tips.push(pitchFeedback ? "Melody and beat both on target. Try the next support step when this feels easy." : "Beat on target. Try the next support step when this feels easy.");
+    if (!tips.length) tips.push(pitchFeedback ? "Melody and beat both on target. Well sung." : "Beat on target. Well tapped.");
   }
 
   return {
