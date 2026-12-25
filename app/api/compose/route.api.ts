@@ -14,7 +14,7 @@ function build(text: string, sps: number, high?: number[]) {
 
 export async function POST(req: Request) {
   let body: { text?: string; sps?: number; high?: number[] };
-  try { body = await req.json(); } catch { return Response.json({ error: "Send JSON: { text, sps }" }, { status: 400 }); }
+  try { body = (await req.json()) ?? {}; } catch { return Response.json({ error: "Send JSON: { text, sps }" }, { status: 400 }); }
   const high = Array.isArray(body.high) ? body.high.filter((n) => Number.isInteger(n)).slice(0, 20) : undefined;
   return build(body.text ?? "", Number(body.sps) || 1, high);
 }
