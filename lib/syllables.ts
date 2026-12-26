@@ -53,6 +53,7 @@ export function spellingSyllableCount(word: string): number {
 const DIGRAPHS = ["th", "sh", "ch", "ph", "wh", "gh"];
 
 /** Split a written word into exactly n display chunks using vowel groups and simple boundary rules. */
+const ONSET2 = new Set(["bl", "br", "cl", "cr", "dr", "fl", "fr", "gl", "gr", "pl", "pr", "sc", "sk", "sl", "sm", "sn", "sp", "st", "sw", "tr", "tw", "qu", "wr", "kn"]);
 export function splitWritten(word: string, n: number): string[] {
   if (n <= 1 || word.length <= 1) return [word];
   const lower = word.toLowerCase();
@@ -93,7 +94,9 @@ export function splitWritten(word: string, n: number): string[] {
       // "birth-day"), before it when it ends the cluster ("kit-chen")
       let d = -1;
       for (let j = a; j < b - 1; j++) if (DIGRAPHS.includes(lower.slice(j, j + 2))) d = j;
-      cut = d < 0 ? a + 1 : d + 2 < b ? d + 2 : d;         // VC-CV
+      // three or more consonants: the next syllable starts with the last one, or the last two when they can start
+      // an English word ("gran-dma" is "grand-ma", "chil-dren", "hun-dred")
+      cut = d >= 0 ? (d + 2 < b ? d + 2 : d) : k >= 3 ? b - (ONSET2.has(lower.slice(b - 2, b)) ? 2 : 1) : a + 1; // VC-CV
     }
     cuts.push(cut);
   }
@@ -136,6 +139,8 @@ export function tokenize(text: string): string[] {
   return text
     .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .replace(/[\u2018\u2019]/g, "'")
+    // phone and emergency numbers are said digit by digit ("call 911" is "nine one one", not "nine hundred eleven")
+    .replace(/\b\d{3}[-. ]\d{3}[-. ]\d{4}\b|\b\d{3}[-.]\d{4}\b|(?<=\b(?:call|dial|ring|phone)\s+)\d{3}\b|\b911\b/gi, (n: string) => [...n.replace(/\D/g, "")].map((x) => ONES[Number(x)]).join(" "))
     .replace(/\b(\d{1,3}),(\d{3})\b/g, "$1$2")
     .replace(/\b(1[0-9])([1-9])0'?s\b/g, (_, c, t) => decade(Number(c), Number(t)))
     .replace(/\b(\d{1,4})(st|nd|rd|th)\b/gi, (_, d) => ordinalWords(Number(d)))

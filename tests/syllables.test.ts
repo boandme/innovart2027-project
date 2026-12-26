@@ -33,3 +33,18 @@ describe("splitting a two-sound vowel pair", () => {
     expect(splitWritten("Maria", 3)).toEqual(["Ma", "ri", "a"]);
   });
 });
+
+describe("digit-by-digit numbers and long consonant clusters", () => {
+  it("emergency and phone numbers are said digit by digit", () => {
+    expect(tokenize("Call 911")).toEqual(["Call", "nine", "one", "one"]);
+    expect(tokenize("Call 555-0100")).toEqual(["Call", "five", "five", "five", "zero", "one", "zero", "zero"]);
+    expect(tokenize("Dial 112")).toEqual(["Dial", "one", "one", "two"]);
+    expect(tokenize("Room 112")).toEqual(["Room", "one", "hundred", "twelve"]);
+  });
+  it("three consonants split before a possible onset", () => {
+    expect(splitWritten("Grandma", 2)).toEqual(["Grand", "ma"]);
+    expect(splitWritten("children", 2)).toEqual(["chil", "dren"]);
+    expect(splitWritten("hundred", 2)).toEqual(["hun", "dred"]);
+    expect(splitWritten("sister", 2)).toEqual(["sis", "ter"]);
+  });
+});
