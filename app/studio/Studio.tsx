@@ -205,6 +205,7 @@ export default function Studio() {
   };
 
   const start = async () => {
+    setLeftPage(false);
     if (!composed || !st) return;
     setMicErr(null); setResult(null);
     runRef.current++;
@@ -240,6 +241,19 @@ export default function Studio() {
       later(() => { tick(undefined, 0.2); beginRecording(score); }, 300);
     }
   };
+
+  // Leaving the page mid-attempt (a call, another app, the screen locking) would save a broken attempt to the log a therapist reads.
+  const [leftPage, setLeftPage] = useState(false);
+  useEffect(() => {
+    if (phase !== "listen" && phase !== "wait" && phase !== "record") return;
+    const vis = () => {
+      if (document.visibilityState !== "hidden") return;
+      clearTimers(); runRef.current++; recRef.current?.close(); recRef.current = null;
+      setPhase("idle"); setActive(-1); setPlayhead(null); setLeftPage(true);
+    };
+    document.addEventListener("visibilitychange", vis);
+    return () => document.removeEventListener("visibilitychange", vis);
+  });
 
   const stopNow = () => { if (phase === "record") finish(); else { clearTimers(); runRef.current++; recRef.current?.close(); recRef.current = null; setPhase("idle"); setActive(-1); setPlayhead(null); } };
 
@@ -363,6 +377,7 @@ export default function Studio() {
                   </div>
                 </form>
               )}
+              {phase === "idle" && leftPage && <p className="mb-2 text-lg font-semibold" role="status">That attempt stopped when you left the page, so it was not saved.</p>}
               {phase === "idle" && <p className="text-xl">{step.together ? "Press Start. The guide begins after a short count, and you join in." : step.guide === "none" ? "Press Start to hear the question, then answer with the phrase." : "Press Start to listen. Your turn comes right after."}</p>}
               {phase === "listen" && <p className="text-xl font-semibold">{step.guide === "none" ? "Listen to the question..." : "Listen..."}</p>}
               {phase === "wait" && <p className="text-xl font-semibold">Hold it in your head... {countdown > 0 ? countdown : ""}</p>}
