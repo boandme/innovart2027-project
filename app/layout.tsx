@@ -6,9 +6,15 @@ import "./globals.css";
 
 const lexend = localFont({ src: "./fonts/lexend.woff2", weight: "100 900", variable: "--font-lexend", display: "swap" });
 
+const TITLE = "Intone: sing the words back";
+const DESCRIPTION = "A home practice studio for Melodic Intonation Therapy. Type the phrases that matter, hear them as two-note songs, sing and tap along, and see your voice drawn over the melody.";
+// absolute links for link previews (chat apps and email show the title, the description and a picture of the landing page)
 export const metadata: Metadata = {
-  title: "Intone: sing the words back",
-  description: "A home practice studio for Melodic Intonation Therapy. Type the phrases that matter, hear them as two-note songs, sing and tap along, and see your voice drawn over the melody.",
+  metadataBase: new URL("https://boandme.github.io/intone/"),
+  title: TITLE,
+  description: DESCRIPTION,
+  openGraph: { title: TITLE, description: DESCRIPTION, type: "website", url: "./", images: [{ url: "og.png", width: 1200, height: 630, alt: "The Intone home page" }] },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: ["og.png"] },
 };
 export const viewport: Viewport = { themeColor: "#ffffff", width: "device-width", initialScale: 1 };
 
