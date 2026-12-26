@@ -116,7 +116,8 @@ export default function Songbook() {
           </div>
           <section className="card mt-10 overflow-x-auto pt-4" tabIndex={0} aria-label="Practice log">
             <h2 className="text-2xl font-semibold">Practice log</h2>
-            <table className="mt-3 w-full min-w-[560px] text-left text-sm tabular">
+            <LogList rows={[...view.attempts].reverse().slice(0, 60).map((a) => ({ key: a.id, when: new Date(a.at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }), text: a.text, step: a.step, melody: a.melody, semis: a.stepSemis, beat: a.beat, together: a.together }))} />
+            <table className="mt-3 hidden w-full min-w-[560px] text-left text-sm tabular sm:table print:table">
               <caption className="sr-only">Every saved attempt, newest first</caption>
               <thead><tr className="border-b border-line text-muted"><th className="py-2 pr-3 font-semibold">When</th><th className="pr-3 font-semibold">Phrase</th><th className="pr-3 font-semibold">Step</th><th className="pr-3 font-semibold">Melody</th><th className="pr-3 font-semibold">Low→high</th><th className="pr-3 font-semibold">Beat</th><th className="font-semibold">Together</th></tr></thead>
               <tbody>
@@ -159,7 +160,8 @@ function SharedView({ log }: { log: SharedLog | "bad" }) {
       </div>
       <section className="card mt-8 overflow-x-auto pt-4" tabIndex={0} aria-label="Shared practice log">
         <h2 className="text-2xl font-semibold">Practice log</h2>
-        <table className="mt-3 w-full min-w-[560px] text-left text-sm tabular">
+        <LogList rows={[...log.rows].reverse().map((r, i) => ({ key: String(i), when: when(r.at), text: r.text, step: r.step, melody: r.melody, semis: r.semis, beat: r.beat, together: r.together }))} />
+        <table className="mt-3 hidden w-full min-w-[560px] text-left text-sm tabular sm:table print:table">
           <caption className="sr-only">Every shared attempt, newest first</caption>
           <thead><tr className="border-b border-line text-muted"><th className="py-2 pr-3 font-semibold">When</th><th className="pr-3 font-semibold">Phrase</th><th className="pr-3 font-semibold">Step</th><th className="pr-3 font-semibold">Melody</th><th className="pr-3 font-semibold">Low→high</th><th className="pr-3 font-semibold">Beat</th><th className="font-semibold">Together</th></tr></thead>
           <tbody>
@@ -171,5 +173,20 @@ function SharedView({ log }: { log: SharedLog | "bad" }) {
         <p className="mt-3 text-xs text-muted">Melody: share of steps between syllables that went the right way. Low→high: sung distance between low and high notes in semitones; the guide uses 3. Beat: evenness of taps. Practice data, not a clinical measure.</p>
       </section>
     </div>
+  );
+}
+
+/** The practice log on a phone: one block per attempt, so the scores are never off-screen. */
+function LogList({ rows }: { rows: { key: string; when: string; text: string; step: Parameters<typeof stepById>[0]; melody: number | null; semis: number | null; beat: number | null; together: number | null }[] }) {
+  return (
+    <ul className="mt-3 border-t border-line text-[15px] tabular sm:hidden print:hidden">
+      {rows.map((r) => (
+        <li key={r.key} className="border-b border-line/60 py-2">
+          <p><span className="font-semibold">{r.text}</span> <span className="text-muted">· {r.when}</span></p>
+          <p className="text-muted">Step {stepById(r.step).n}, {stepById(r.step).name.toLowerCase()}</p>
+          <p>Melody {pct(r.melody)} · low→high {r.semis === null ? "–" : `${r.semis.toFixed(1)} st`} · beat {pct(r.beat)} · together {pct(r.together)}</p>
+        </li>
+      ))}
+    </ul>
   );
 }
