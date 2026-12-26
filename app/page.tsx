@@ -81,7 +81,7 @@ export default function Home() {
 
       <section className="card mx-auto max-w-6xl px-4 pt-8 pb-10">
         <h2 className="text-3xl font-semibold">A songbook of a voice coming back</h2>
-        <p className="mt-2 max-w-3xl text-muted">Every practised phrase becomes a small drawn song. The songbook keeps them, and prints a one-page summary for the next therapy visit, with a suggested next step for each phrase.</p>
+        <p className="mt-2 max-w-3xl text-muted">Every practised phrase becomes a small drawn song. The songbook keeps them, and prints a one-page summary for the next therapy visit, with a suggested next step for each phrase. The <Link className="font-semibold underline underline-offset-4 hover:decoration-2" href="/sheet">phrase sheet</Link> prints the phrases as sheet music at the singer&apos;s own notes, to sing from on paper.</p>
         <div className="mt-6 grid gap-8 md:grid-cols-3">
           {small.map((d) => (
             <figure key={d.t}>
