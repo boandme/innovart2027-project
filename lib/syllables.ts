@@ -149,8 +149,14 @@ export function tokenize(text: string): string[] {
     .replace(/\b(\d{1,4})\.(\d{1,3})\b/g, (_, a, b: string) => `${numberWords(Number(a))} point ${[...b].map((x) => ONES[Number(x)]).join(" ")}`)
     .replace(/\b(\d{1,2})(?::(\d{2}))?\s?([ap])\.?m\b\.?/gi, (_, h, m, ap: string) => `${numberWords(Number(h))}${m && Number(m) ? (Number(m) < 10 ? " oh " : " ") + numberWords(Number(m)) : ""} ${ap.toLowerCase() === "a" ? "ay" : "pee"} em`)
     .replace(/\b(\d{1,2}):(\d{2})\b/g, (_, h, m) => `${numberWords(Number(h))} ${Number(m) === 0 ? "o'clock" : Number(m) < 10 ? "oh " + numberWords(Number(m)) : numberWords(Number(m))}`)
+    // a height: "5'6"" is "five foot six", "6'" is "six feet"
+    .replace(/\b(\d)'\s?(\d{1,2})(?:"|'')?/g, (_, f, i) => `${numberWords(Number(f))} foot ${numberWords(Number(i))}`)
+    .replace(/\b(\d)'(?![A-Za-z])/g, (_, f) => `${numberWords(Number(f))} ${f === "1" ? "foot" : "feet"}`)
     .replace(/\b\d{1,4}\b/g, (d) => numberWords(Number(d)))
     .replace(/\b(Dr|Mr|Mrs|OK|TV)\b\.?/gi, (_, w: string) => SPOKEN[w.toLowerCase()])
+    // "St." before a name is Saint ("St. Louis"), after one it is Street ("Oak St.")
+    .replace(/\bSt\.?(?=\s+[A-Z])/g, "Saint")
+    .replace(/(?<=[A-Za-z]\s+)St\b\.?/g, "Street")
     .split(/[\s\-–—/]+/)
     .map((t) => t.replace(/^[^A-Za-z']+|[^A-Za-z']+$/g, ""))
     .filter((t) => /[A-Za-z]/.test(t));
@@ -178,7 +184,9 @@ export function analyzePhrase(text: string, dict: Dict, highOverride?: number[])
     }
     if (stress.length === 0) stress = [1];
     const func = FUNCTION_WORDS.has(key) && tokens.length > 1;
-    let chunks = splitWritten(tok, stress.length);
+    // "doesn't", "didn't", "couldn't": the second syllable is the "n't" ("does-n't", not "do-esn't")
+    const nt = /^(.+)(n't)$/i.exec(tok);
+    let chunks = nt && stress.length === 2 ? [nt[1], nt[2]] : splitWritten(tok, stress.length);
     // if the written split could not match, cut the text further rather than leave a syllable with no text:
     // an initialism letter by letter ("ASAP"), then at a capital inside the word ("McDonald's"), then the longest piece near its middle
     if (chunks.length < stress.length && /^[A-Z]+$/.test(tok) && tok.length === stress.length) chunks = [...tok];

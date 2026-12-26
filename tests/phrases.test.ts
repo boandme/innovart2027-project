@@ -17,3 +17,13 @@ it("every syllable carries some of the written word, even when the spelling spli
   for (const p of ["Let's get McDonald's", "Call me ASAP", "Ibuprofen", "FaceTime"])
     expect(analyzePhrase(p, D).syllables.every((s) => s.text !== "·" && s.text.length > 0)).toBe(true);
 });
+
+it("sings heights, Saint and Street, and splits n't contractions where they are said", () => {
+  const sung = (p: string) => analyzePhrase(p, D).syllables.map((x) => x.text).join(" ");
+  expect(sung("I'm 5'6\"")).toBe("I'm five foot six");
+  expect(sung("St. Louis")).toMatch(/^Saint /);
+  expect(sung("I live on Oak St.")).toBe("I live on Oak Street");
+  expect(sung("It doesn't matter")).toBe("It does n't mat ter");
+  expect(sung("I didn't sleep")).toBe("I did n't sleep");
+});
+
