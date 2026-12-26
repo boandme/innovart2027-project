@@ -347,7 +347,7 @@ export default function Studio() {
           <p className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-[15px] text-muted">
             <span><span className="font-bold text-high">Bold</span> syllables go on the high note</span>
             <span><span className="text-low">plain</span> ones on the low note</span>
-            {phase === "result" && <><span><span className="inline-block h-1 w-6 bg-ink align-middle" /> your voice</span><span><span className="inline-block h-3 w-3 rounded-full bg-good align-middle" /> your taps</span></>}
+            {phase === "result" && <><span><span className="inline-block h-1 w-6 bg-ink align-middle" /> your voice</span><span><span className="inline-block h-3 w-3 rounded-full bg-good align-middle" /> your taps</span><span><span className="inline-block h-3.5 w-7 rounded-full border-[3px] border-good align-middle" /> note reached</span><span><span className="inline-block h-3.5 w-7 rounded-full border-[3px] border-dashed border-[#8a4b00] align-middle" /> note missed</span></>}
           </p>
         </div>
 
