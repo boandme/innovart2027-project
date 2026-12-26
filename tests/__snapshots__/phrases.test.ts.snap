@@ -1,0 +1,72 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`every phrase gets the melody recorded for it 1`] = `
+"Good morning -> [Good] [mor] ning
+Good afternoon -> [Good] af ter [noon]
+Good evening -> [Good] [eve] ning
+I want coffee -> I [want] [cof] fee
+I need water -> I [need] [wa] ter
+I'm thirsty -> [I'm] [thir] sty
+I'm hungry -> [I'm] [hung] ry
+I need to go to the bathroom -> I [need] to [go] to the [bath] room
+Help me, please -> [Help] me [please]
+Thank you -> [Thank] you
+You're welcome -> [You're] [wel] come
+I love you -> I [love] you
+I miss you -> I [miss] you
+See you later -> [See] you [la] ter
+What time is it? -> What [time] is it
+Where are my keys? -> Where are my [keys]
+Turn on the TV -> [Turn] on the [tee] [vee]
+Turn off the light -> [Turn] off the [light]
+Open the door -> [O] pen the [door]
+Close the window -> [Close] the [win] dow
+I feel sick -> I [feel] [sick]
+My head hurts -> My [head] [hurts]
+I'm in pain -> [I'm] in [pain]
+Call the doctor -> [Call] the [doc] tor
+Call my wife -> [Call] my [wife]
+Call my husband -> [Call] my [hus] band
+Call my son -> [Call] my [son]
+Call 911 -> [Call] [nine] [one] [one]
+Call my daughter -> [Call] my [daugh] ter
+My name is Robert -> My [name] is [Ro] bert
+I live in Chicago -> I [live] in Chi [ca] go
+I'm seventy two -> [I'm] [se] ven ty [two]
+My birthday is in June -> My [birth] day is in [June]
+I want to go home -> I [want] to [go] [home]
+Let's go for a walk -> [Let's] [go] for a [walk]
+I'm tired -> [I'm] [ti] red
+I want to sleep -> I [want] to [sleep]
+Good night -> [Good] [night]
+Sweet dreams -> [Sweet] [dreams]
+Happy birthday -> [Hap] py [birth] day
+Happy 80th birthday -> [Hap] py [eigh] ti eth [birth] day
+Merry Christmas -> [Mer] ry [Christ] mas
+Happy New Year -> [Hap] py [New] [Year]
+How are you? -> How are [you]
+I'm fine, thanks -> [I'm] [fine] [thanks]
+Not today -> Not to [day]
+Maybe later -> [May] be [la] ter
+I don't understand -> I [don't] un der [stand]
+Say that again -> [Say] that a [gain]
+Slow down, please -> [Slow] [down] [please]
+I can do it -> I can [do] it
+One more time -> [One] [more] [time]
+Yes, please -> [Yes] [please]
+No, thank you -> No [thank] you
+Excuse me -> Ex [cuse] me
+I'm sorry -> [I'm] [sor] ry
+Of course -> Of [course]
+Hello, Margaret -> Hel [lo] [Mar] ga ret
+Bye for now -> [Bye] for [now]
+Can I have tea? -> Can I have [tea]
+Pass the salt -> [Pass] the [salt]
+Where's the remote? -> [Where's] the re [mote]
+My medicine, please -> My [me] di cine [please]
+I need 2 pills -> I [need] [two] [pills]
+It's 3:30 -> [It's] [three] [thir] ty
+I love you, Grandma -> I [love] you [Grand] ma
+Dr. O'Brien -> [doc] tor O' [Bri] en
+Water, please -> [Wa] ter [please]"
+`;

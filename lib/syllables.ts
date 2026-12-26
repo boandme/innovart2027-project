@@ -189,7 +189,10 @@ export function analyzePhrase(text: string, dict: Dict, highOverride?: number[])
     words.push({ text: tok, source, syllables: stress.length, func });
   });
   if (syllables.length && !syllables.some((s) => s.high)) {
-    const lastWord = syllables[syllables.length - 1].word;
+    // raise the last word that carries meaning: in "I can do it" that is "do", not "it"
+    const WEAK = new Set(["it", "me", "him", "her", "us", "them", "a", "an", "the", "to", "of", "my"]);
+    let lastWord = syllables[syllables.length - 1].word;
+    for (let w = lastWord; w >= 0; w--) if (!WEAK.has((words[w]?.text ?? "").toLowerCase().replace(/[^a-z']/g, ""))) { lastWord = w; break; }
     const inLast = syllables.map((s, i) => ({ s, i })).filter((x) => x.s.word === lastWord);
     const pick = inLast.find((x) => x.s.stress === 1) ?? inLast[0];
     if (pick) syllables[pick.i].high = true;

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { splitWritten } from "@/lib/syllables";
+import { splitWritten, analyzePhrase } from "@/lib/syllables";
+import { dictionary } from "cmu-pronouncing-dictionary";
 
 describe("written splits keep gh, th, ch together", () => {
   it("daugh-ter, bath-room, birth-day, high-way, kit-chen", () => {
@@ -46,5 +47,15 @@ describe("digit-by-digit numbers and long consonant clusters", () => {
     expect(splitWritten("children", 2)).toEqual(["chil", "dren"]);
     expect(splitWritten("hundred", 2)).toEqual(["hun", "dred"]);
     expect(splitWritten("sister", 2)).toEqual(["sis", "ter"]);
+  });
+});
+
+describe("phrases made only of short words", () => {
+  it("raise the last word that carries meaning, not a trailing pronoun", () => {
+    const D = dictionary as Record<string, string>;
+    const high = (t: string) => analyzePhrase(t, D).syllables.filter((s) => s.high).map((s) => s.text);
+    expect(high("I can do it")).toEqual(["do"]);
+    expect(high("How are you")).toEqual(["you"]);
+    expect(high("Thank you")).toEqual(["Thank"]);
   });
 });
