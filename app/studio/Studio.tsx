@@ -492,7 +492,7 @@ export default function Studio() {
               className="min-h-12 min-w-0 flex-1 rounded-full border-2 border-ink bg-white px-5 py-2 text-lg" />
             <button className="btn btn-ghost" type="submit">Add</button>
           </form>
-          <p className="mt-4"><Link className="font-semibold underline underline-offset-4 hover:decoration-2" href="/songbook">Open the songbook</Link></p>
+          <p className="mt-4 flex flex-wrap gap-x-6 gap-y-2"><Link className="font-semibold underline underline-offset-4 hover:decoration-2" href="/songbook">Open the songbook</Link><Link className="font-semibold underline underline-offset-4 hover:decoration-2" href="/sheet">Print these as sheet music</Link></p>
         </section>
 
         <details className="card min-w-0 pt-4" open={!narrow}>
