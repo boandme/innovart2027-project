@@ -1,6 +1,6 @@
 "use client";
 import type { Note } from "@/lib/compose";
-import type { RibbonPoint } from "@/lib/ribbon";
+import { fitLabelSize, type RibbonPoint } from "@/lib/ribbon";
 
 type Props = {
   notes: Note[]; total: number; interval?: number; points?: RibbonPoint[]; taps?: number[];
@@ -11,7 +11,7 @@ const PAD_X = 18;
 
 export function Ribbon({ notes, total, interval = 3, points, taps, active = -1, statuses, height = 220, labels = true, title, playhead = null, labelSize }: Props) {
   const W = 1000, H = height;
-  const fs = labelSize ?? (notes.length > 9 ? 22 : 28);
+  const fs = fitLabelSize(notes, total, labelSize ?? (notes.length > 9 ? 22 : 28), W, PAD_X);
   const top = 18, bottom = labels ? H - fs - 18 : H - 14;
   const stMin = -3.5, stMax = interval + 4;
   const y = (st: number) => bottom - ((st - stMin) / (stMax - stMin)) * (bottom - top);
