@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import type { Score } from "@/lib/compose";
-import type { Syllable, WordInfo } from "@/lib/syllables";
+import { MAX_WORDS, tokenize, type Syllable, type WordInfo } from "@/lib/syllables";
 import { STEPS, stepById, type StepId } from "@/lib/steps";
 
 /** True on phone-width screens, where the ribbon needs a taller drawing and bigger syllables to stay readable. */
@@ -313,10 +313,15 @@ export default function Studio() {
     setResult(null);
   };
 
+  const [addErr, setAddErr] = useState<string | null>(null);
   const addPhrase = (e: React.FormEvent) => {
     e.preventDefault();
     const t = newText.trim();
     if (!t) return;
+    const n = tokenize(t).length;
+    if (n === 0) return setAddErr("There are no words to sing in that phrase. Type it in letters or numbers.");
+    if (n > MAX_WORDS) return setAddErr(`That phrase has ${n} words. Singing works best with short phrases: split it into phrases of ${MAX_WORDS} words or fewer.`);
+    setAddErr(null);
     const id = uid();
     update((s) => ({ ...s, phrases: [...s.phrases, { id, text: t.slice(0, 120) }] }));
     setPhraseId(id); setNewText(""); setResult(null); setRemoved(null);
@@ -480,6 +485,7 @@ export default function Studio() {
               </p>
             )}
           </div>
+          {addErr && <p className="mt-3 font-semibold text-[#8a4b00]" role="alert">{addErr}</p>}
           <form onSubmit={addPhrase} className="mt-4 flex gap-2">
             <label htmlFor="newp" className="sr-only">New phrase</label>
             <input id="newp" value={newText} onChange={(e) => setNewText(e.target.value)} maxLength={120} placeholder="Add a phrase, e.g. Hi Jamal"

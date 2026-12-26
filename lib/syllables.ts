@@ -135,6 +135,9 @@ const decade = (century: number, tens: number) => `${numberWords(century)} ${TEN
 /** Spoken forms for written short forms that a dictionary lookup would get wrong. */
 const SPOKEN: Record<string, string> = { dr: "doctor", mr: "mister", mrs: "missus", ok: "okay", tv: "tee vee" };
 
+/** MIT works on short phrases; a longer one would lose its end from the melody, so the studio asks for a shorter one. */
+export const MAX_WORDS = 16;
+
 export function tokenize(text: string): string[] {
   return text
     .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
@@ -168,7 +171,7 @@ export function tokenize(text: string): string[] {
  * word's stressed syllable is raised. `highOverride` (syllable indices) replaces the result.
  */
 export function analyzePhrase(text: string, dict: Dict, highOverride?: number[]): { syllables: Syllable[]; words: WordInfo[] } {
-  const tokens = tokenize(text).slice(0, 16);
+  const tokens = tokenize(text).slice(0, MAX_WORDS);
   const syllables: Syllable[] = [];
   const words: WordInfo[] = [];
   tokens.forEach((tok, wi) => {
