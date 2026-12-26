@@ -178,9 +178,26 @@ export function analyzePhrase(text: string, dict: Dict, highOverride?: number[])
     }
     if (stress.length === 0) stress = [1];
     const func = FUNCTION_WORDS.has(key) && tokens.length > 1;
-    const chunks = splitWritten(tok, stress.length);
-    // if the written split could not match, spread the text across the syllables we have
-    while (chunks.length < stress.length) chunks.push("·");
+    let chunks = splitWritten(tok, stress.length);
+    // if the written split could not match, cut the text further rather than leave a syllable with no text:
+    // an initialism letter by letter ("ASAP"), then at a capital inside the word ("McDonald's"), then the longest piece near its middle
+    if (chunks.length < stress.length && /^[A-Z]+$/.test(tok) && tok.length === stress.length) chunks = [...tok];
+    while (chunks.length < stress.length) {
+      const cap = chunks.findIndex((c) => /[a-z][A-Z]/.test(c));
+      if (cap >= 0) {
+        const at = chunks[cap].search(/(?<=[a-z])[A-Z]/);
+        chunks.splice(cap, 1, chunks[cap].slice(0, at), chunks[cap].slice(at));
+        continue;
+      }
+      let li = -1;
+      chunks.forEach((c, i) => { if (c.replace(/'/g, "").length >= 2 && (li < 0 || c.length > chunks[li].length)) li = i; });
+      if (li < 0) { chunks.push("·"); continue; }
+      const c = chunks[li], mid = Math.round(c.length / 2);
+      let at = mid;
+      for (let d = 0; d < c.length; d++) { if (mid + d < c.length && /[aeiouy]/i.test(c[mid + d]) && mid + d > 0) { at = mid + d; break; } if (mid - d > 0 && /[aeiouy]/i.test(c[mid - d])) { at = mid - d; break; } }
+      if (c[at - 1] === "'" || c[at] === "'") at = mid;
+      chunks.splice(li, 1, c.slice(0, at), c.slice(at));
+    }
     while (chunks.length > stress.length) { const last = chunks.pop()!; chunks[chunks.length - 1] += last; }
     stress.forEach((s, si) => {
       const lexical = func ? 0 : s;
